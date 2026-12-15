@@ -7,6 +7,16 @@ const mmss=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
 const hmin=s=>s>=3600?Math.floor(s/3600)+" h "+String(Math.floor(s%3600/60)).padStart(2,"0"):Math.round(s/60)+" min";
 const dateFr=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
 const nom=j=>`<span class="dot" style="--c:${CLASSES[j.classe]||"#9db7bd"}"></span><span>${j.nom}</span>`;
+// Images officielles des raids (captures publiées par Blizzard, affichées sans modification).
+const CDN="https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/";
+const IMAGES={
+  "Barrow Deeps":["GDL98CW02PR11792099110823.png","PFN0E6RTAMJ51792099112380.png","BANVIO5CEK0X1792099112431.png","0PFJOX8114RC1792099112557.png","AU3HQ3DRCZ2F1792099113103.png"],
+  "Hyjal Summit":["3NTG3SPS5EZS1792099110937.png","DLD9HJ9TBB2B1792099111008.png"],
+  "Onyxia's Lair":["yx/YXLZY2IB88LB1792099381075.png"],
+};
+const imageRaid=(zone,i=0)=>{const l=IMAGES[zone]||IMAGES[zone.replace("’","'")];return l?CDN+l[i%l.length]:null;};
+const banniere=(img)=>img?` avecimage" style="--img:url('${img}')`:"";
+const CREDIT=img=>img?`<span class="credit">Image : Blizzard Entertainment</span>`:"";
 const CLOUS=`<span class="clou a"></span><span class="clou b"></span><span class="clou c"></span><span class="clou d"></span>`;
 
 // Préparation des pulls (pas de note pour l'instant)
@@ -17,7 +27,7 @@ SOIREES.forEach(s=>s.raids.forEach(r=>r.bosses.forEach(b=>{
     rec=Math.min(rec,p.pv);});
 })));
 
-const etat={s:SOIREES.length-1,r:0,v:"recap",b:0,tri:"degats",m:"degats"};
+const etat={s:SOIREES.length-1,r:0,v:"recap",b:0,p:null,tri:"degats",m:"degats"};
 const VUES=[["recap","Récapitulatif"],["boss","Boss"]];
 
 function barres(items,val,lbl,extra=()=>""){
@@ -27,15 +37,15 @@ function barres(items,val,lbl,extra=()=>""){
 
 
 const MESURES=[["degats","Dégâts infligés"],["soins","Soins"],["subis","Dégâts subis"],["morts","Morts"]];
-function vueMesure(r){
-  const R=r.recap,T=R.tempsCombat,J=R.joueurs,m=etat.m;
+function vueMesure(R,coupure){
+  const T=R.tempsCombat,J=R.joueurs,m=etat.m;
   const parSec=m==="degats"||m==="soins";
   const liste=[...J].filter(j=>j[m]>0).sort((a,b)=>b[m]-a[m]);
   const total=J.reduce((s,j)=>s+j[m],0)||1;
   const max=Math.max(1,...liste.map(j=>j[m]));
   const fmt=v=>m==="morts"?String(v):big(v);
   const titres={degats:"Dégâts infligés par joueur",soins:"Soins effectifs par joueur",subis:"Dégâts encaissés par joueur",morts:"Morts par joueur"};
-  const sous={degats:"Total sur les combats de boss · DPS moyen · part du raid",soins:"Total sur les combats de boss · HPS moyen · part du raid",subis:"Total encaissé · part du raid",morts:`Wipes : ${r.coupureWipe||"toutes les"} premières morts comptées · kills : toutes`};
+  const sous={degats:"Total sur les combats de boss · DPS moyen · part du raid",soins:"Total sur les combats de boss · HPS moyen · part du raid",subis:"Total encaissé · part du raid",morts:`Wipes : ${coupure||"toutes les"} premières morts comptées · kills : toutes`};
   const lignes=liste.map(j=>`<div class="bar mes"><span class="lbl">${nom(j)}<span class="role">${j.role}</span></span>
       <span class="trk"><span class="fill" style="width:${j[m]/max*100}%"></span></span>
       <span class="val">${fmt(j[m])}</span><span class="val2 ps">${parSec?big(j[m]/T)+"/s":""}</span><span class="val2 pc">${fr(100*j[m]/total,1)} %</span></div>`).join("")||`<p class="muted small">Rien à afficher.</p>`;
@@ -61,6 +71,17 @@ function vueMesure(r){
     </div></section>`;
 }
 
+function agreger(ds){
+  const J=new Map(),C=new Map(),K=new Map();let T=0;
+  ds.forEach(d=>{T+=d.tempsCombat;
+    d.joueurs.forEach(x=>{const y=J.get(x.nom)||{...x,degats:0,soins:0,surSoins:0,subis:0,morts:0};["degats","soins","surSoins","subis","morts"].forEach(k=>y[k]+=x[k]);J.set(x.nom,y)});
+    d.capacites.forEach(c=>{const y=C.get(c.nom)||{...c,total:0};y.total+=c.total;C.set(c.nom,y)});
+    d.coupsFatals.forEach(c=>K.set(c.nom,(K.get(c.nom)||0)+c.n));});
+  const L=[...J.values()].sort((a,b)=>b.degats-a.degats),S=k=>L.reduce((s,x)=>s+x[k],0);
+  return {tempsCombat:Math.max(1,T),degats:S("degats"),soins:S("soins"),surSoins:S("surSoins"),subis:S("subis"),morts:[...K.values()].reduce((s,n)=>s+n,0),joueurs:L,
+    capacites:[...C.values()].sort((a,b)=>b.total-a.total).slice(0,10),coupsFatals:[...K.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([nom,n])=>({nom,n}))};
+}
+
 function vueRecap(r,s){
   const R=r.recap, T=R.tempsCombat, pulls=r.bosses.reduce((a,b)=>a+b.pulls.length,0), kills=r.bosses.filter(b=>b.tue).length;
   const J=R.joueurs, tanks=J.filter(j=>j.role==="Tank"), heals=J.filter(j=>j.role==="Soins"), dps=J.filter(j=>j.role==="DPS");
@@ -68,10 +89,9 @@ function vueRecap(r,s){
   const val=(j,k)=>k==="dps"?j.degats/T:k==="hps"?j.soins/T:j[k];
   const lignes=[...J].sort((a,b)=>typeof val(a,tri)==="string"?String(val(a,tri)).localeCompare(val(b,tri)):val(b,tri)-val(a,tri));
   return `
-  <section class="banniere">${CLOUS}
+  <section class="banniere${banniere(imageRaid(r.zone))}">${CLOUS}${CREDIT(imageRaid(r.zone))}
     <h2>${r.zone} <span class="diff"><i></i>${r.diff.toUpperCase()}</span></h2>
     <div class="muted" style="position:relative;margin-top:4px">${dateFr(s.date)} · ${J.length} joueurs · ${pulls} pulls sur ${r.bosses.length} boss</div>
-    <div class="art">Emplacement de l'illustration du raid<br>(image officielle Blizzard, non modifiée)</div>
     <div class="bossrow">${r.bosses.map(b=>`<span class="chip" style="${b.tue?"border-color:var(--s-good)":""}"><span class="dot" style="--c:var(${b.tue?"--s-good":"--s-warn"})"></span>${b.nom} · ${b.tue?"tué":fr(b.best)+" %"} <span class="muted">(${b.pulls.length})</span></span>`).join("")}</div>
   </section>
 
@@ -88,7 +108,7 @@ function vueRecap(r,s){
     ${[["Tanks",tanks],["Soigneurs",heals],["DPS",dps]].map(([t,l])=>`<div><h4>${t} (${l.length})</h4><div class="liste">${l.map(j=>`<span class="chip">${nom(j)}</span>`).join("")}</div></div>`).join("")}
   </section>
 
-  ${vueMesure(r)}
+  ${vueMesure(r.recap,r.coupureWipe)}
 
   <section class="carte"><h3>Tableau complet</h3><div class="muted small">Tous les combats de boss de la soirée · clique sur une colonne pour trier</div>
     <div class="tw"><table><thead><tr>${cols.map(([k,l])=>`<th class="${k==="nom"||k==="role"?"":"n"}" onclick="etat.tri='${k}';rendre()">${l}${tri===k?" ▾":""}</th>`).join("")}</tr></thead>
@@ -106,32 +126,60 @@ function vueBoss(r,s){
   [0,25,50,75,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#1b4757':'#275d70'}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="#9db7bd" font-size="11">${v}%</text>`});
   if(!b.tue) g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(100-b.best)}" y2="${y(100-b.best)}" stroke="#d9b25f" stroke-dasharray="4 4" opacity=".8"/><text x="${W-Rr}" y="${y(100-b.best)-6}" text-anchor="end" fill="#d9b25f" font-size="11">meilleur : ${fr(b.best)} % restants</text>`;
   b.pulls.forEach((p,i)=>{const v=100-p.pv,x=L+i*slot+(slot-bw)/2,t=y(v),h=T+ih-t,rr=Math.min(4,h);
-    g+=`<path d="M${x},${T+ih}V${t+rr}Q${x},${t} ${x+rr},${t}H${x+bw-rr}Q${x+bw},${t} ${x+bw},${t+rr}V${T+ih}Z" fill="${p.kill?css("--s-good"):css("--teal")}"/>`;
+    g+=`<path d="M${x},${T+ih}V${t+rr}Q${x},${t} ${x+rr},${t}H${x+bw-rr}Q${x+bw},${t} ${x+bw},${t+rr}V${T+ih}Z" fill="${p.kill?css("--s-good"):css("--teal")}" ${etat.p===i?`stroke="${css("--gold")}" stroke-width="3"`:etat.p!==null?'opacity=".45"':""}/>`;
     if(p.kill) g+=`<text x="${x+bw/2}" y="${t-5}" text-anchor="middle" fill="#f6dfa6" font-size="10" font-weight="700">KILL</text>`;
     g+=`<text x="${x+bw/2}" y="${H-9}" text-anchor="middle" fill="#9db7bd" font-size="11">${p.num}</text>`;
-    g+=`<rect class="hit" x="${L+i*slot}" y="${T}" width="${slot}" height="${ih}" fill="transparent" data-tip="<b>Pull ${p.num}</b><br>${p.kill?"Kill":fr(p.pv)+" % restants"} · ${mmss(p.d)}"/>`});
+    g+=`<rect class="hit" style="cursor:pointer" onclick="etat.p=${i};rendre()" x="${L+i*slot}" y="${T}" width="${slot}" height="${ih}" fill="transparent" data-tip="<b>Pull ${p.num}</b><br>${p.kill?"Kill":fr(p.pv)+" % restants"} · ${mmss(p.d)}"/>`});
   g+="</svg>";
   return `
-  <div class="filtres">${r.bosses.map((x,i)=>`<button class="${i===etat.b?'on':''}" onclick="etat.b=${i};rendre()"><span class="dot" style="--c:var(${x.tue?'--s-good':'--s-warn'})"></span>${x.nom}</button>`).join("")}</div>
-  <section class="banniere">${CLOUS}
+  <div class="filtres">${r.bosses.map((x,i)=>`<button class="${i===etat.b?'on':''}" onclick="etat.b=${i};etat.p=null;rendre()"><span class="dot" style="--c:var(${x.tue?'--s-good':'--s-warn'})"></span>${x.nom}</button>`).join("")}</div>
+  <section class="banniere${banniere(imageRaid(r.zone,etat.b))}">${CLOUS}${CREDIT(imageRaid(r.zone,etat.b))}
     <h2>${b.nom} <span class="diff"><i></i>${b.difficulte.toUpperCase()}</span>${b.tue?`<span class="chip" style="border-color:var(--s-good);font-family:var(--f-txt)"><span class="dot" style="--c:var(--s-good)"></span>Tué</span>`:""}</h2>
     <div class="muted" style="position:relative;margin-top:4px">${r.zone} · ${dateFr(s.date)}</div>
-    <div class="art">Emplacement de l'illustration du boss<br>(image officielle via l'API Blizzard, non modifiée)</div>
     <div class="controles"><b style="font-size:14px">Pulls :</b>
-      <select><option>Tous les pulls (${b.pulls.length})</option>${b.pulls.map(p=>`<option>Pull ${p.num} · ${p.kill?"kill":fr(p.pv)+" %"}</option>`).join("")}</select>
-      <button class="btn">Meilleur pull</button></div>
+      <select onchange="etat.p=this.value===''?null:+this.value;rendre()"><option value="">Tous les pulls (${b.pulls.length})</option>${b.pulls.map((p,i)=>`<option value="${i}" ${etat.p===i?"selected":""}>Pull ${p.num} · ${p.kill?"kill":fr(p.pv)+" %"} · ${mmss(p.d)}</option>`).join("")}</select>
+      ${etat.p!==null?`<button class="btn" ${etat.p>0?"":"disabled"} onclick="etat.p--;rendre()">◀ Précédent</button><button class="btn" ${etat.p<b.pulls.length-1?"":"disabled"} onclick="etat.p++;rendre()">Suivant ▶</button><button class="btn" onclick="etat.p=null;rendre()">Tous les pulls</button>`
+        :`<button class="btn" onclick="etat.p=${b.pulls.findIndex(p=>p.kill)>=0?b.pulls.findIndex(p=>p.kill):b.pulls.findIndex(p=>p.pv===b.best)};rendre()">${b.tue?"Voir le kill":"Meilleur pull"}</button>`}</div>
   </section>
+  ${etat.p!==null&&b.pulls[etat.p]?vuePull(r,b,b.pulls[etat.p],g):vueEnsemble(r,b,g,wipes,tot,kill,bestW)}`;
+}
+
+function vuePull(r,b,p,g){
+  const graph=`<section class="carte"><h3>Progression pull par pull</h3><div class="muted small">Pull ${p.num} en surbrillance · clique sur une autre barre pour changer de pull</div><div class="chart">${g}<div class="tip"></div></div></section>`;
+  if(!p.detail) return graph+`<div class="adefinir">Le détail de ce pull n'est pas disponible : ce rapport a été analysé avec une ancienne version. Ajoute-le de nouveau pour obtenir le détail.</div>`;
+  const D=p.detail,T=D.tempsCombat,ML=D.mortsListe||[],cascade=ML.length-D.morts;
+  return `
+  <div class="pullhead"><span class="n">PULL ${p.num} / ${b.pulls.length}</span>${p.tags.map(x=>`<span class="tag${x!=="Reset"?" or":""}">${x}</span>`).join("")}</div>
+  <div class="kpis six">
+    <div class="kpi"><span>Résultat</span><b>${p.kill?"Kill ✓":fr(p.pv)+" %"}</b><small>${p.kill?"boss tombé":"PV restants du boss"}${!p.kill&&!b.tue&&p.pv!==b.best?" · meilleur : "+fr(b.best)+" %":""}</small></div>
+    <div class="kpi"><span>Durée</span><b>${mmss(T)}</b><small>${D.joueurs.length} joueurs</small></div>
+    <div class="kpi clic${etat.m==="morts"?" on":""}" onclick="etat.m='morts';rendre()"><span>Morts</span><b>${D.morts}</b><div class="sous"><span>${p.kill?"toutes comptées":cascade>0?`+ ${cascade} au-delà de la coupure`:"aucune autre"}</span></div></div>
+    <div class="kpi clic${etat.m==="degats"?" on":""}" onclick="etat.m='degats';rendre()"><span>Dégâts infligés</span><b>${big(D.degats)}</b><div class="sous"><span><b>${big(D.degats/T)}</b> DPS raid</span></div></div>
+    <div class="kpi clic${etat.m==="soins"?" on":""}" onclick="etat.m='soins';rendre()"><span>Soins prodigués</span><b>${big(D.soins)}</b><div class="sous"><span><b>${big(D.soins/T)}</b> HPS</span><span><b>${fr(100*D.surSoins/((D.soins+D.surSoins)||1),0)} %</b> sur-soins</span></div></div>
+    <div class="kpi clic${etat.m==="subis"?" on":""}" onclick="etat.m='subis';rendre()"><span>Dégâts subis</span><b>${big(D.subis)}</b><div class="sous"><span><b>${big(D.subis/T)}</b> par seconde</span></div></div>
+  </div>
+  ${graph}
+  ${vueMesure(D,r.coupureWipe)}
+  <section class="carte"><h3>Chronologie des morts</h3><div class="muted small">${ML.length?`${ML.length} mort${ML.length>1?"s":""} pendant le pull${p.kill?"":` · seules les ${r.coupureWipe||ML.length} premières comptent (coupure de wipe)`}`:"Personne n'est mort pendant ce pull."}</div>
+    ${ML.length?`<ol class="morts">${ML.map(m=>`<li class="${m.comptee?"":"cascade"}"><span class="t">${mmss(m.t)}</span><span class="lbl">${nom(m)}</span><span class="cap">${m.capacite}</span><span>${m.comptee?"":`<span class="tag">non comptée</span>`}</span></li>`).join("")}</ol>`:""}
+  </section>`;
+}
+
+function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
+  const ds=b.pulls.filter(p=>p.detail).map(p=>p.detail);
+  return `
   <div class="kpis">
     <div class="kpi"><span>Pulls</span><b>${b.pulls.length}</b><small>${wipes.length} wipe(s)</small></div>
     <div class="kpi"><span>Résultat</span><b>${kill?"Kill ✓":fr(b.best)+" %"}</b><small>${kill?"au pull n°"+kill.num:"meilleur pull"}</small></div>
     <div class="kpi"><span>PV moyen en fin de wipe</span><b>${wipes.length?fr(wipes.reduce((a,p)=>a+p.pv,0)/wipes.length)+" %":"—"}</b><small>${bestW!==null?"meilleur wipe : "+fr(bestW)+" %":"aucun wipe"}</small></div>
     <div class="kpi"><span>Temps de combat</span><b>${hmin(tot)}</b><small>pull le plus long : ${mmss(Math.max(...b.pulls.map(p=>p.d)))}</small></div>
   </div>
-  <section class="carte"><h3>Progression pull par pull</h3><div class="muted small">Hauteur = part des PV du boss retirée · en vert : le kill</div>
+  <section class="carte"><h3>Progression pull par pull</h3><div class="muted small">Hauteur = part des PV du boss retirée · en vert : le kill · clique sur une barre pour ouvrir le pull</div>
     <div class="chart">${g}<div class="tip"></div></div>
 </section>
-  <div class="adefinir">Détail du combat (morts, mécaniques, joueurs…) : prochaine étape, à définir ensemble.</div>
-  <section class="pulls">${b.pulls.map(p=>`<article class="pull" style="--c:var(${p.kill?"--s-good":"--teal"})">
+  ${ds.length?vueMesure(agreger(ds),r.coupureWipe):""}
+  <div class="muted small" style="margin:14px 0 8px">Clique sur un pull pour voir son détail.</div>
+  <section class="pulls">${b.pulls.map((p,i)=>`<article class="pull clic" onclick="etat.p=${i};rendre();scrollTo({top:0,behavior:'smooth'})" style="--c:var(${p.kill?"--s-good":"--teal"})">
     <header><span class="n">PULL ${p.num}</span></header>
     <div class="pv">${p.kill?"Kill":fr(p.pv)+"<small> %</small>"}</div>
     <div class="meta">${mmss(p.d)}${p.morts!=null?` · ${p.morts} mort${p.morts>1?"s":""}`:""}${p.kill?" · boss tombé":b.tue?"":p.pv===b.best?" · meilleur pull":" · +"+fr(p.pv-b.best)+" pts vs meilleur"}</div>
@@ -143,8 +191,8 @@ function vueBoss(r,s){
 function rendre(){
   if(!SOIREES.length){document.getElementById("vue").innerHTML='<div class="adefinir">Aucune soirée analysée pour l\'instant.</div>';return;}
   const s=SOIREES[etat.s], r=s.raids[etat.r];
-  document.getElementById("soirees").innerHTML=SOIREES.map((x,i)=>`<button class="chip" style="cursor:pointer;${i===etat.s?'border-color:var(--gold);color:#f6dfa6':''}" onclick="etat.s=${i};etat.r=0;etat.b=0;rendre()">${dateFr(x.date)}</button>`).join("");
-  document.getElementById("raids").innerHTML=s.raids.map((x,i)=>`<button class="${i===etat.r?'on':''}" onclick="etat.r=${i};etat.b=0;rendre()"><span class="dot" style="--c:var(--gold)"></span>${x.zone}</button>`).join("");
+  document.getElementById("soirees").innerHTML=SOIREES.map((x,i)=>`<button class="chip" style="cursor:pointer;${i===etat.s?'border-color:var(--gold);color:#f6dfa6':''}" onclick="etat.s=${i};etat.r=0;etat.b=0;etat.p=null;rendre()">${dateFr(x.date)}</button>`).join("");
+  document.getElementById("raids").innerHTML=s.raids.map((x,i)=>`<button class="${i===etat.r?'on':''}" onclick="etat.r=${i};etat.b=0;etat.p=null;rendre()"><span class="dot" style="--c:var(--gold)"></span>${x.zone}</button>`).join("");
   document.getElementById("vues").innerHTML=VUES.map(([k,l])=>`<button class="${etat.v===k?'on':''}" onclick="etat.v='${k}';rendre()">${l}</button>`).join("");
   const v=document.getElementById("vue");
   v.innerHTML=etat.v==="recap"?vueRecap(r,s):etat.v==="boss"?vueBoss(r,s):`<div class="adefinir">Onglet « ${VUES.find(x=>x[0]===etat.v)[1]} » : contenu à définir.</div>`;
