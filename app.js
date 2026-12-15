@@ -27,8 +27,8 @@ SOIREES.forEach(s=>s.raids.forEach(r=>r.bosses.forEach(b=>{
     rec=Math.min(rec,p.pv);});
 })));
 
-const etat={s:SOIREES.length-1,r:0,v:"recap",b:0,p:null,tri:"degats",m:"degats"};
-const VUES=[["recap","Récapitulatif"],["boss","Boss"]];
+const etat={s:SOIREES.length-1,r:0,v:"recap",b:0,p:null,g:null,tri:"degats",m:"degats"};
+const VUES=[["recap","Récapitulatif"],["boss","Boss"],["guides","Guides"]];
 
 function barres(items,val,lbl,extra=()=>""){
   const max=Math.max(1,...items.map(val));
@@ -59,9 +59,10 @@ function vueMesure(R,coupure){
     ctx=`<h3>Sur-soins des soigneurs</h3><div class="muted small">Part des soins perdus en sur-soins (${fr(100*R.surSoins/(R.soins+R.surSoins),0)} % pour le raid)</div>
       <div class="bars">${h.map(j=>{const p=100*j.surSoins/((j.soins+j.surSoins)||1);return `<div class="bar"><span class="lbl">${nom(j)}</span><span class="trk"><span class="fill" style="width:${p}%;background:var(--bronze)"></span></span><span class="val">${fr(p,0)} %</span></div>`}).join("")}</div>`;
   } else if(m==="subis"){
-    ctx=`<h3>D'où viennent les dégâts</h3><div class="muted small">Les 10 capacités qui ont fait le plus mal</div>${barres(R.capacites,c=>c.total,c=>`<span>${c.nom}</span>${c.source?` <span class="src">· ${c.source}</span>`:""}`)}`;
+    const ev=R.capacites.filter(c=>estEvitable(c.nom)).reduce((s,c)=>s+c.total,0);
+    ctx=`<h3>D'où viennent les dégâts</h3><div class="muted small">Les 10 capacités qui ont fait le plus mal${ev?` · <b class="evtxt">${fr(100*ev/(R.subis||1),0)} % des dégâts subis étaient évitables</b>`:""}</div>${barres(R.capacites,c=>c.total,c=>`<span>${nomSort(c.nom)}</span>${tagMeca(c.nom)}${c.source?` <span class="src">· ${c.source}</span>`:""}`)}`;
   } else {
-    ctx=`<h3>Coups fatals</h3><div class="muted small">Capacités qui ont achevé les joueurs</div>${barres(R.coupsFatals,c=>c.n,c=>`<span>${c.nom}</span>`,()=>"")}`;
+    ctx=`<h3>Coups fatals</h3><div class="muted small">Capacités qui ont achevé les joueurs</div>${barres(R.coupsFatals,c=>c.n,c=>`<span>${nomSort(c.nom)}</span>${tagMeca(c.nom)}`,()=>"")}`;
   }
   return `<section class="carte">
     <div class="mesures">${MESURES.map(([k,l])=>`<button class="${k===m?"on":""}" onclick="etat.m='${k}';rendre()">${l}</button>`).join("")}</div>
@@ -69,6 +70,48 @@ function vueMesure(R,coupure){
       <div><h3>${titres[m]}</h3><div class="muted small">${sous[m]}</div><div class="bars">${lignes}</div></div>
       <div class="ctx">${ctx}</div>
     </div></section>`;
+}
+
+// ── Icônes officielles (serveurs de Blizzard) et infobulles Wowhead en français ──
+const SORTS={};SOIREES.forEach(s=>s.raids.forEach(r=>Object.assign(SORTS,r.sorts||{})));
+const urlIcone=i=>`https://render.worldofwarcraft.com/us/icons/56/${i}`;
+// Langue des infobulles = langue du client de jeu ; par défaut celle du navigateur, mémorisée si on la change.
+let LANGUE=(()=>{try{const v=localStorage.getItem("raidrecap-langue");if(v==="fr"||v==="en")return v;}catch(e){}return (navigator.language||"").toLowerCase().startsWith("fr")?"fr":"en";})();
+function choisirLangue(l){LANGUE=l;try{localStorage.setItem("raidrecap-langue",l)}catch(e){};majLangue();rendre();}
+function majLangue(){const el=document.getElementById("langue");if(el)el.innerHTML=["fr","en"].map(l=>`<button class="${l===LANGUE?"on":""}" onclick="choisirLangue('${l}')" title="Infobulles des sorts ${l==="fr"?"en français (client FR)":"en anglais (client EN)"}">${l.toUpperCase()}</button>`).join("");}
+const lienSort=(nom,contenu,cls="")=>{const x=SORTS[nom];if(!x)return contenu;const fr=LANGUE==="fr";
+  return `<a class="ws ${cls}" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${x.id}" target="_blank" rel="noopener" data-wowhead="spell=${x.id}&domain=${fr?"fr.forever":"forever"}" onclick="event.stopPropagation()">${contenu}</a>`;};
+const icone=(nom,t=18)=>{const x=SORTS[nom];return x?lienSort(nom,`<img class="ico-sort" src="${urlIcone(x.icone)}" width="${t}" height="${t}" alt="" loading="lazy">`):"";};
+const nomSort=nom=>`${icone(nom)}${lienSort(nom,nom,"nom-sort")}`;
+
+// ── Guides des boss (guides.js) ──
+const GUIDES=window.GUIDES||[];
+const TYPES={evitable:["évitable","ev"],evitable_hors_tank:["évitable hors tank","ev"],interrompre:["à interrompre","it"],dissiper:["à dissiper","di"],tank:["tank","tk"],encaisser:["à soigner","so"],position:["placement","po"],adds:["adds","ad"],bonus:["bonus","bo"]};
+const MECA=new Map();GUIDES.forEach(g=>g.mecas.forEach(m=>{if(!MECA.has(m.nom))MECA.set(m.nom,m.type)}));
+const guideBoss=nom=>GUIDES.find(g=>g.logs.includes(nom)||g.nom===nom);
+const guidesRaid=zone=>GUIDES.filter(g=>g.raid===zone);
+const tagMeca=nom=>{const t=MECA.get(nom);return t?`<span class="tm ${TYPES[t][1]}">${TYPES[t][0]}</span>`:""};
+const estEvitable=nom=>{const t=MECA.get(nom);return t==="evitable"||t==="evitable_hors_tank"};
+const ROLES_G=[["tank","Tanks"],["soins","Soigneurs"],["distance","Distance"],["melee","Mêlée"]];
+function ficheGuide(g,complet=true){
+  return `<div class="fiche">
+    <div class="fiche-tete"><div><div class="kicker">${g.raid} · ${g.duree} · difficulté ${g.difficulte} · ${g.compo}</div><h3 class="fiche-nom">${g.nom}</h3></div>
+      <a class="btn" href="${g.source}" target="_blank" rel="noopener">Guide complet sur Method.gg ↗</a></div>
+    <p class="fiche-resume">${g.resume}</p>
+    ${complet?`<div class="fiche-roles">${ROLES_G.map(([k,l])=>`<div><h4>${l}</h4><ul>${(g.roles[k]||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>`:""}
+    <h4 style="margin-top:14px">Mécaniques</h4>
+    <ul class="fiche-mecas">${g.mecas.map(m=>`<li><span class="fm-nom">${nomSort(m.nom)}</span>${tagMeca(m.nom)}<span class="fm-note">${m.note}</span></li>`).join("")}</ul>
+  </div>`;
+}
+function vueGuides(r){
+  const L=guidesRaid(r.zone);
+  if(!L.length) return `<div class="adefinir">Pas encore de guide pour ${r.zone}.</div>`;
+  const faits=new Set(r.bosses.map(b=>guideBoss(b.nom)?.id).filter(Boolean));
+  if(etat.g==null||!L[etat.g]) etat.g=Math.max(0,L.findIndex(g=>faits.has(g.id)));
+  const g=L[etat.g];
+  return `<div class="filtres">${L.map((x,i)=>`<button class="${i===etat.g?"on":""}" onclick="etat.g=${i};rendre()"><span class="dot" style="--c:${faits.has(x.id)?"var(--gold)":"var(--line2)"}"></span>${x.nom}</button>`).join("")}</div>
+  <div class="muted small" style="margin:-6px 0 12px">Point doré : boss tenté pendant cette soirée. Synthèse rédigée pour la guilde à partir des guides de Method.gg.</div>
+  <section class="carte">${ficheGuide(g)}</section>`;
 }
 
 function agreger(ds){
@@ -121,7 +164,7 @@ function vueBoss(r,s){
   const b=r.bosses[etat.b];
   const wipes=b.pulls.filter(p=>!p.kill), tot=b.pulls.reduce((a,p)=>a+p.d,0), kill=b.pulls.find(p=>p.kill);
   const bestW=wipes.length?Math.min(...wipes.map(p=>p.pv)):null;
-  const W=1080,H=230,L=40,Rr=10,T=18,Bm=28,iw=W-L-Rr,ih=H-T-Bm,n=b.pulls.length,slot=iw/Math.max(n,8),bw=Math.min(40,slot-6);
+  const W=Math.max(680,Math.round((document.querySelector('.wrap')?.clientWidth||1120)-80)),H=230,L=40,Rr=10,T=18,Bm=28,iw=W-L-Rr,ih=H-T-Bm,n=b.pulls.length,slot=iw/Math.max(n,8),bw=Math.min(40,slot-6);
   const y=v=>T+ih-v/100*ih; let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Progression pull par pull">`;
   [0,25,50,75,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#1b4757':'#275d70'}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="#9db7bd" font-size="11">${v}%</text>`});
   if(!b.tue) g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(100-b.best)}" y2="${y(100-b.best)}" stroke="#d9b25f" stroke-dasharray="4 4" opacity=".8"/><text x="${W-Rr}" y="${y(100-b.best)-6}" text-anchor="end" fill="#d9b25f" font-size="11">meilleur : ${fr(b.best)} % restants</text>`;
@@ -141,27 +184,101 @@ function vueBoss(r,s){
       ${etat.p!==null?`<button class="btn" ${etat.p>0?"":"disabled"} onclick="etat.p--;rendre()">◀ Précédent</button><button class="btn" ${etat.p<b.pulls.length-1?"":"disabled"} onclick="etat.p++;rendre()">Suivant ▶</button><button class="btn" onclick="etat.p=null;rendre()">Tous les pulls</button>`
         :`<button class="btn" onclick="etat.p=${b.pulls.findIndex(p=>p.kill)>=0?b.pulls.findIndex(p=>p.kill):b.pulls.findIndex(p=>p.pv===b.best)};rendre()">${b.tue?"Voir le kill":"Meilleur pull"}</button>`}</div>
   </section>
+  ${enteteQualite(guideBoss(b.nom),etat.p!==null&&b.pulls[etat.p]?[b.pulls[etat.p]]:b.pulls)}
   ${etat.p!==null&&b.pulls[etat.p]?vuePull(r,b,b.pulls[etat.p],g):vueEnsemble(r,b,g,wipes,tot,kill,bestW)}`;
+}
+
+// ── Fiche mécaniques : seules les erreurs sont affichées ──
+function erreursPull(D,regle){
+  const v=(D.parCapacite||{})[regle.capacite]||{};
+  const role=n=>(D.joueurs.find(j=>j.nom===n)||{}).role;
+  let L=Object.entries(v).filter(([,x])=>x>0);
+  if(regle.regle==="hors_tank") L=L.filter(([n])=>role(n)!=="Tank");
+  if(regle.regle==="anormal"){const t=L.map(([,x])=>x).sort((a,b)=>a-b);const med=t.length?t[Math.floor(t.length/2)]:0;L=L.filter(([,x])=>x>(regle.facteur||2)*med);}
+  return L.map(([nom,x])=>({nom,x,classe:(D.joueurs.find(j=>j.nom===nom)||{}).classe})).sort((a,b)=>b.x-a.x);
+}
+function blocMecas(guide,pulls){
+  const R=(guide&&guide.analyse)||[];
+  if(!R.length) return "";
+  const avec=pulls.filter(p=>p.detail&&p.detail.parCapacite);
+  if(!avec.length) return "";
+  const seul=avec.length===1;
+  const cartes=R.map(rg=>{
+    const parJ=new Map();
+    avec.forEach(p=>erreursPull(p.detail,rg).forEach(e=>{const y=parJ.get(e.nom)||{nom:e.nom,classe:e.classe,x:0,n:0,pulls:[]};y.x+=e.x;y.n++;y.pulls.push(p.num);parJ.set(e.nom,y)}));
+    const L=[...parJ.values()].sort((a,b)=>b.n-a.n||b.x-a.x);
+    if(!L.length) return "";
+    return `<div class="meca-carte" id="mc-${rg.capacite.replace(/\W+/g,"-")}"><div class="mc-tete">${icone(rg.capacite,22)}<span class="mc-titre">${rg.titre}</span>${tagMeca(rg.capacite)}<span class="mc-n">${L.length} joueur${L.length>1?"s":""}</span></div>
+      <div class="mc-conseil">${rg.conseil}</div>
+      ${(()=>{const li=j=>`<li><span class="lbl">${nom(j)}</span><span class="mc-val">${big(j.x)}</span>${seul?"":`<span class="mc-pulls" title="Pulls : ${j.pulls.join(", ")}">${j.n} pull${j.n>1?"s":""}</span>`}</li>`;
+        const k=L.length<=10?L.length:8;return `<ul class="mc-liste">${L.slice(0,k).map(li).join("")}</ul>${L.length>k?`<details class="mc-plus"><summary>voir les ${L.length-k} autres</summary><ul class="mc-liste">${L.slice(k).map(li).join("")}</ul></details>`:""}`;})()}</div>`;
+  }).filter(Boolean);
+  const suivies=R.map(r=>r.capacite).join(", ");
+  return `<section class="carte"><h3>Mécaniques ${seul?"du pull":"sur les "+avec.length+" pulls"}</h3>
+    <div class="muted small">Seules les erreurs sont affichées · mécaniques suivies : ${suivies}</div>
+    ${cartes.length?`<div class="mecas-grille">${cartes.join("")}</div>`:`<div class="ok-mecas">✓ Aucune erreur sur les mécaniques suivies.</div>`}</section>`;
+}
+
+// ── En-tête « qualité » : une tuile par mécanique suivie, couleurs des objets de WoW ──
+const QUALITES=[ // seuil = taux d'erreur maximum
+  {max:0,    nom:"Légendaire", c:"#ff8000", txt:"aucune erreur"},
+  {max:.05,  nom:"Épique",     c:"#a335ee", txt:"quasi parfait"},
+  {max:.15,  nom:"Rare",       c:"#0070dd", txt:"bien géré"},
+  {max:.30,  nom:"Inhabituel", c:"#1eff00", txt:"à améliorer"},
+  {max:.50,  nom:"Commun",     c:"#ffffff", txt:"mal géré"},
+  {max:1.01, nom:"Médiocre",   c:"#9d9d9d", txt:"très mal géré"},
+];
+const qualite=e=>QUALITES.find(q=>e<=q.max+1e-9)||QUALITES.at(-1);
+const GLYPHES={ // icônes dessinées pour le site (pas d'icônes du jeu)
+  evitable:'<path d="M5 19c3-1 4-4 4-7M9 12l3-3 3 3M12 9V4M15 19c-2-1-3-3-3-5"/>',
+  dissiper:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/><circle cx="12" cy="12" r="2.5"/>',
+  tank:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  interrompre:'<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>',
+  defaut:'<circle cx="12" cy="12" r="7"/><path d="M12 8v5M12 16v.5"/>',
+};
+function tauxErreur(rg,pulls){
+  // évitable / anormal : part des joueurs en erreur, en moyenne par pull ; hors tank : part des pulls avec incident
+  const avec=pulls.filter(p=>p.detail&&p.detail.parCapacite);
+  if(!avec.length) return null;
+  if(rg.regle==="hors_tank"){const n=avec.filter(p=>erreursPull(p.detail,rg).length).length;
+    if(avec.length===1){const k=erreursPull(avec[0].detail,rg).length;return {e:k?1:0,detail:k?`${k} non-tank touché${k>1?"s":""}`:"seuls les tanks l'ont prise"};}
+    return {e:n/avec.length,detail:`${n} pull${n>1?"s":""} sur ${avec.length} avec un non-tank touché`};}
+  const parts=avec.map(p=>erreursPull(p.detail,rg).length/Math.max(1,p.detail.joueurs.length));
+  const e=parts.reduce((s,x)=>s+x,0)/parts.length;
+  return {e,detail:`${fr(100*e,0)} % des joueurs en erreur${avec.length>1?", en moyenne par pull":""}`};
+}
+function enteteQualite(guide,pulls){
+  const R=(guide&&guide.analyse)||[];
+  const tuiles=R.map(rg=>{const t=tauxErreur(rg,pulls);if(!t)return "";const q=qualite(t.e);const ty=MECA.get(rg.capacite);
+    const gl=GLYPHES[ty==="evitable_hors_tank"?"evitable":ty]||GLYPHES.defaut;
+    return `<div class="qtuile" style="--q:${q.c}" onclick="document.getElementById('mc-${rg.capacite.replace(/\W+/g,'-')}')?.scrollIntoView({behavior:'smooth',block:'center'})" title="${rg.capacite} : ${t.detail} — ${q.nom} (${q.txt})">
+      <div class="qicone">${SORTS[rg.capacite]?lienSort(rg.capacite,`<img src="${urlIcone(SORTS[rg.capacite].icone)}" alt="">`):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${gl}</svg>`}</div>
+      <div class="qnom">${rg.capacite}</div><div class="qqual">${q.nom}</div><div class="qdet">${t.detail}</div></div>`;}).filter(Boolean);
+  if(!tuiles.length) return "";
+  return `<section class="qentete"><div class="qtitre"><h3>Mécaniques ${pulls.length===1?"de ce pull":"du combat"}</h3>
+    <span class="qleg">${QUALITES.slice().reverse().map(q=>`<span style="--q:${q.c}"><i></i>${q.nom}</span>`).join("")}</span></div>
+    <div class="qgrille">${tuiles.join("")}</div></section>`;
 }
 
 function vuePull(r,b,p,g){
   const graph=`<section class="carte"><h3>Progression pull par pull</h3><div class="muted small">Pull ${p.num} en surbrillance · clique sur une autre barre pour changer de pull</div><div class="chart">${g}<div class="tip"></div></div></section>`;
   if(!p.detail) return graph+`<div class="adefinir">Le détail de ce pull n'est pas disponible : ce rapport a été analysé avec une ancienne version. Ajoute-le de nouveau pour obtenir le détail.</div>`;
-  const D=p.detail,T=D.tempsCombat,ML=D.mortsListe||[],cascade=ML.length-D.morts;
+  const D=p.detail,T=D.tempsCombat,ML=(D.mortsListe||[]).filter(m=>m.comptee);
   return `
   <div class="pullhead"><span class="n">PULL ${p.num} / ${b.pulls.length}</span>${p.tags.map(x=>`<span class="tag${x!=="Reset"?" or":""}">${x}</span>`).join("")}</div>
   <div class="kpis six">
     <div class="kpi"><span>Résultat</span><b>${p.kill?"Kill ✓":fr(p.pv)+" %"}</b><small>${p.kill?"boss tombé":"PV restants du boss"}${!p.kill&&!b.tue&&p.pv!==b.best?" · meilleur : "+fr(b.best)+" %":""}</small></div>
     <div class="kpi"><span>Durée</span><b>${mmss(T)}</b><small>${D.joueurs.length} joueurs</small></div>
-    <div class="kpi clic${etat.m==="morts"?" on":""}" onclick="etat.m='morts';rendre()"><span>Morts</span><b>${D.morts}</b><div class="sous"><span>${p.kill?"toutes comptées":cascade>0?`+ ${cascade} au-delà de la coupure`:"aucune autre"}</span></div></div>
+    <div class="kpi clic${etat.m==="morts"?" on":""}" onclick="etat.m='morts';rendre()"><span>Morts</span><b>${D.morts}</b><div class="sous"><span>${p.kill?"kill : toutes les morts":`wipe : ${r.coupureWipe} premières morts`}</span></div></div>
     <div class="kpi clic${etat.m==="degats"?" on":""}" onclick="etat.m='degats';rendre()"><span>Dégâts infligés</span><b>${big(D.degats)}</b><div class="sous"><span><b>${big(D.degats/T)}</b> DPS raid</span></div></div>
     <div class="kpi clic${etat.m==="soins"?" on":""}" onclick="etat.m='soins';rendre()"><span>Soins prodigués</span><b>${big(D.soins)}</b><div class="sous"><span><b>${big(D.soins/T)}</b> HPS</span><span><b>${fr(100*D.surSoins/((D.soins+D.surSoins)||1),0)} %</b> sur-soins</span></div></div>
     <div class="kpi clic${etat.m==="subis"?" on":""}" onclick="etat.m='subis';rendre()"><span>Dégâts subis</span><b>${big(D.subis)}</b><div class="sous"><span><b>${big(D.subis/T)}</b> par seconde</span></div></div>
   </div>
+  ${blocMecas(guideBoss(b.nom),[p])}
   ${graph}
   ${vueMesure(D,r.coupureWipe)}
-  <section class="carte"><h3>Chronologie des morts</h3><div class="muted small">${ML.length?`${ML.length} mort${ML.length>1?"s":""} pendant le pull${p.kill?"":` · seules les ${r.coupureWipe||ML.length} premières comptent (coupure de wipe)`}`:"Personne n'est mort pendant ce pull."}</div>
-    ${ML.length?`<ol class="morts">${ML.map(m=>`<li class="${m.comptee?"":"cascade"}"><span class="t">${mmss(m.t)}</span><span class="lbl">${nom(m)}</span><span class="cap">${m.capacite}</span><span>${m.comptee?"":`<span class="tag">non comptée</span>`}</span></li>`).join("")}</ol>`:""}
+  <section class="carte"><h3>Chronologie des morts</h3><div class="muted small">${ML.length?`${ML.length} mort${ML.length>1?"s":""}${p.kill?"":` · coupure de wipe : ${r.coupureWipe} premières morts`}`:"Personne n'est mort pendant ce pull."}</div>
+    ${ML.length?`<ol class="morts">${ML.map(m=>`<li><span class="t">${mmss(m.t)}</span><span class="lbl">${nom(m)}</span><span class="cap">${nomSort(m.capacite)} ${tagMeca(m.capacite)}</span></li>`).join("")}</ol>`:""}
   </section>`;
 }
 
@@ -177,7 +294,9 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
   <section class="carte"><h3>Progression pull par pull</h3><div class="muted small">Hauteur = part des PV du boss retirée · en vert : le kill · clique sur une barre pour ouvrir le pull</div>
     <div class="chart">${g}<div class="tip"></div></div>
 </section>
+  ${blocMecas(guideBoss(b.nom),b.pulls)}
   ${ds.length?vueMesure(agreger(ds),r.coupureWipe):""}
+  ${guideBoss(b.nom)?`<details class="carte fichebox"><summary><h3 style="display:inline">Fiche du boss</h3> <span class="muted small">— rôles, mécaniques, lien vers le guide complet</span></summary>${ficheGuide(guideBoss(b.nom))}</details>`:""}
   <div class="muted small" style="margin:14px 0 8px">Clique sur un pull pour voir son détail.</div>
   <section class="pulls">${b.pulls.map((p,i)=>`<article class="pull clic" onclick="etat.p=${i};rendre();scrollTo({top:0,behavior:'smooth'})" style="--c:var(${p.kill?"--s-good":"--teal"})">
     <header><span class="n">PULL ${p.num}</span></header>
@@ -191,13 +310,16 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
 function rendre(){
   if(!SOIREES.length){document.getElementById("vue").innerHTML='<div class="adefinir">Aucune soirée analysée pour l\'instant.</div>';return;}
   const s=SOIREES[etat.s], r=s.raids[etat.r];
-  document.getElementById("soirees").innerHTML=SOIREES.map((x,i)=>`<button class="chip" style="cursor:pointer;${i===etat.s?'border-color:var(--gold);color:#f6dfa6':''}" onclick="etat.s=${i};etat.r=0;etat.b=0;etat.p=null;rendre()">${dateFr(x.date)}</button>`).join("");
-  document.getElementById("raids").innerHTML=s.raids.map((x,i)=>`<button class="${i===etat.r?'on':''}" onclick="etat.r=${i};etat.b=0;etat.p=null;rendre()"><span class="dot" style="--c:var(--gold)"></span>${x.zone}</button>`).join("");
+  document.getElementById("soirees").innerHTML=SOIREES.map((x,i)=>`<button class="chip" style="cursor:pointer;${i===etat.s?'border-color:var(--gold);color:#f6dfa6':''}" onclick="etat.s=${i};etat.r=0;etat.b=0;etat.p=null;etat.g=null;rendre()">${dateFr(x.date)}</button>`).join("");
+  document.getElementById("raids").innerHTML=s.raids.map((x,i)=>`<button class="${i===etat.r?'on':''}" onclick="etat.r=${i};etat.b=0;etat.p=null;etat.g=null;rendre()"><span class="dot" style="--c:var(--gold)"></span>${x.zone}</button>`).join("");
   document.getElementById("vues").innerHTML=VUES.map(([k,l])=>`<button class="${etat.v===k?'on':''}" onclick="etat.v='${k}';rendre()">${l}</button>`).join("");
   const v=document.getElementById("vue");
-  v.innerHTML=etat.v==="recap"?vueRecap(r,s):etat.v==="boss"?vueBoss(r,s):`<div class="adefinir">Onglet « ${VUES.find(x=>x[0]===etat.v)[1]} » : contenu à définir.</div>`;
+  v.innerHTML=etat.v==="recap"?vueRecap(r,s):etat.v==="boss"?vueBoss(r,s):etat.v==="guides"?vueGuides(r):`<div class="adefinir">Onglet « ${VUES.find(x=>x[0]===etat.v)[1]} » : contenu à définir.</div>`;
   const ch=v.querySelector(".chart");
   if(ch){const tip=ch.querySelector(".tip");ch.querySelectorAll(".hit").forEach(h=>{h.onmouseenter=()=>{tip.innerHTML=h.dataset.tip;tip.style.opacity=1};
     h.onmousemove=e=>{const bb=ch.getBoundingClientRect();tip.style.left=(e.clientX-bb.left)+"px";tip.style.top=(e.clientY-bb.top-10)+"px"};h.onmouseleave=()=>tip.style.opacity=0});}
 }
+majLangue();
+const _rendre=rendre;rendre=function(){_rendre();try{window.$WowheadPower&&$WowheadPower.refreshLinks()}catch(e){}};
 rendre();
+let _rz;addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(rendre,150)});

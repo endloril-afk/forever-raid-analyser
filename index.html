@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rapports de raid</title>
+<script>const whTooltips={colorLinks:false,iconizeLinks:false,renameLinks:false};</script>
+<script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +21,7 @@
 body{margin:0;color:var(--ink);font:15px/1.5 var(--f-txt);background:
   radial-gradient(1100px 600px at 85% -10%,rgba(60,180,207,.16),transparent 60%),
   radial-gradient(800px 500px at -10% 30%,rgba(217,178,95,.06),transparent 60%),var(--bg);min-height:100vh}
-.wrap{max-width:1180px;margin:auto;padding:26px 20px 70px}
+.wrap{max-width:min(1640px,94vw);margin:auto;padding:26px 20px 70px}
 .muted{color:var(--ink2)}.small{font-size:13px}
 /* En-tête */
 .top{display:flex;align-items:center;gap:22px}
@@ -92,6 +94,64 @@ h1 em{font-style:normal;color:var(--gold)}
 footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--ink2)}
 .bandeau{font-size:12px;color:#06171e;background:var(--gold);border-radius:8px;padding:6px 12px;display:inline-block;margin-bottom:18px;font-weight:600}
 
+/* En-tête qualité (couleurs des objets) */
+.qentete{margin:18px 0 16px}
+.qtitre{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.qtitre h3{font-family:var(--f-titre);font-size:17px;margin:0}
+.qleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--ink2)}
+.qleg span{display:inline-flex;align-items:center;gap:5px}.qleg i{width:9px;height:9px;border-radius:2px;background:var(--q);box-shadow:0 0 6px var(--q)}
+.qgrille{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.qtuile{cursor:pointer;position:relative;background:linear-gradient(180deg,rgba(14,47,60,.95),rgba(6,23,30,.95));border:1px solid var(--line);border-radius:12px;padding:16px 14px 14px;text-align:center;overflow:hidden}
+.qtuile::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--q);box-shadow:0 0 14px var(--q)}
+.qicone{width:58px;height:58px;margin:0 auto 10px;border-radius:10px;border:2px solid var(--q);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.06),rgba(0,0,0,.55));box-shadow:0 0 0 1px #000 inset,0 0 18px color-mix(in srgb,var(--q) 45%,transparent);display:grid;place-items:center;color:var(--q)}
+.qicone svg{width:30px;height:30px}
+.qnom{font-weight:600;font-size:14.5px;color:var(--ink)}
+.qqual{font:700 12.5px var(--f-titre);letter-spacing:.08em;text-transform:uppercase;color:var(--q);margin-top:4px}
+.qdet{font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.35}
+/* Choix de langue (infobulles des sorts) */
+.langue-barre{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:-12px 0 4px;font-size:11px;color:var(--ink2);letter-spacing:.06em;text-transform:uppercase}
+.langue{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.langue button{background:none;border:0;color:var(--ink2);font:600 11px var(--f-txt);padding:3px 8px;cursor:pointer;letter-spacing:.06em}
+.langue button.on{background:rgba(217,178,95,.16);color:#f6dfa6}
+.langue button+button{border-left:1px solid var(--line)}
+/* Icônes et liens de sorts */
+a.ws{color:inherit;text-decoration:none}a.ws.nom-sort:hover{text-decoration:underline dotted;text-underline-offset:3px}
+.ico-sort{width:18px;height:18px;border-radius:3px;border:1px solid #000;box-shadow:0 0 0 1px var(--line2);vertical-align:-4px;margin-right:6px}
+.mc-tete .ico-sort{width:22px;height:22px;margin-right:4px}
+.qicone img{width:100%;height:100%;border-radius:8px;display:block}.qicone a{display:block;width:100%;height:100%}
+.qicone:has(img){padding:0;overflow:hidden}
+/* Fiche mécaniques */
+.mecas-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+.meca-carte{background:rgba(6,23,30,.45);border:1px solid var(--line);border-left:3px solid #fbb315;border-radius:10px;padding:12px 14px}
+.mc-tete{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.mc-titre{font-weight:600;font-size:14.5px}
+.mc-n{margin-left:auto;color:var(--ink2);font-size:12.5px}
+.mc-conseil{color:var(--ink2);font-size:12.5px;margin:4px 0 8px;line-height:1.45}
+.mc-liste{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.mc-liste li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;font-size:13px;padding:4px 6px;border-radius:6px}
+.mc-liste li:nth-child(odd){background:rgba(6,23,30,.4)}
+.mc-liste .lbl{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.mc-val{font-weight:600;font-variant-numeric:tabular-nums}.mc-pulls{color:var(--ink2);font-size:12px;min-width:50px;text-align:right}
+.mc-plus{margin-top:6px;font-size:12.5px}.mc-plus summary{cursor:pointer;color:var(--gold)}
+.ok-mecas{margin-top:10px;color:#53c556;font-weight:500}
+/* Guides */
+.tm{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;white-space:nowrap;border:1px solid var(--line2);color:var(--ink2)}
+.tm.ev{background:#fbb315;border-color:#fbb315;color:#06171e}.tm.it,.tm.di{border-color:var(--teal);color:#9fe3f2}.tm.tk{border-color:var(--bronze);color:#f6dfa6}.tm.bo{border-color:#0aac23;color:#53c556}
+.evtxt{color:#fbb315}
+.ctx .bar{grid-template-columns:minmax(0,58%) 1fr 64px}.ctx .bar .lbl{white-space:normal;flex-wrap:wrap;row-gap:2px;overflow:visible}.ctx .bar .lbl>span:first-child{overflow:visible}
+.fiche-tete{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.fiche-nom{font-size:24px!important;margin:6px 0 0!important;color:var(--ink)}
+.fiche-resume{color:var(--ink);font-size:14.5px;line-height:1.6;margin:12px 0 4px;max-width:110ch}
+.fiche-roles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.fiche-roles>div{background:rgba(6,23,30,.45);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.fiche h4{margin:0 0 8px;font:600 12px var(--f-txt);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.fiche-roles ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;display:grid;gap:6px}
+.fiche-mecas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px}
+.fiche-mecas li{padding:8px 10px;border-radius:8px;background:rgba(6,23,30,.35);font-size:13.5px}
+.fm-nom{font-weight:600}.fm-note{display:block;color:var(--ink2);margin-top:3px;font-size:13px}
+details.fichebox>summary{cursor:pointer;list-style:none}details.fichebox>summary::-webkit-details-marker{display:none}
+details.fichebox>summary::after{content:"▾";float:right;color:var(--gold)}details.fichebox[open]>summary{margin-bottom:12px}
+@media(max-width:1100px){.fiche-roles{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){.fiche-roles,.fiche-mecas{grid-template-columns:1fr}}
 /* Bannière avec image officielle */
 .banniere.avecimage{background:linear-gradient(90deg,rgba(6,23,30,.97) 0%,rgba(6,23,30,.88) 38%,rgba(6,23,30,.35) 72%,rgba(6,23,30,.15) 100%),var(--img) right center/cover no-repeat,#0d4253}
 .credit{position:absolute;right:22px;bottom:12px;font-size:10.5px;color:rgba(242,232,210,.65);z-index:1}
@@ -100,12 +160,11 @@ footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);font-si
 .pull.clic{cursor:pointer;transition:border-color .15s}.pull.clic:hover{border-color:var(--gold)}
 .btn[disabled]{opacity:.4;cursor:default}
 ol.morts{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
-ol.morts li{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) 110px;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;font-size:13px}
+ol.morts li{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:7px 8px;border-radius:8px;font-size:13px}
 ol.morts li:nth-child(odd){background:rgba(6,23,30,.45)}
 ol.morts .t{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600}
 ol.morts .lbl{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
 ol.morts .cap{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-ol.morts li.cascade{opacity:.5}
 /* Récapitulatif */
 .mesures{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(6,23,30,.5)}
 .mesures button{border:1px solid transparent;background:none;color:var(--ink2);font:500 14px var(--f-txt);padding:8px 14px;border-radius:9px;cursor:pointer}
@@ -116,7 +175,7 @@ ol.morts li.cascade{opacity:.5}
 .ctx{border-left:1px solid var(--line);padding-left:16px}
 .kpi.clic{cursor:pointer}.kpi.clic:hover{border-color:var(--line2)}.kpi.clic.on{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,178,95,.25) inset}
 .kpis.six{grid-template-columns:repeat(3,1fr)}
-.kpi .sous{display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--ink2)}
+.kpi .sous{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:12px;color:var(--ink2)}.kpi .sous span{white-space:nowrap}
 .kpi .sous b{display:inline;font-size:13px;margin:0;color:var(--ink)}
 .bossrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:relative}
 .compo{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -139,7 +198,7 @@ th{color:var(--ink2);font-weight:500;cursor:pointer;user-select:none}th:hover{co
 th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
 .role{font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid var(--line2);color:var(--ink2)}
 .tnav button{white-space:nowrap}
-@media(max-width:820px){.banniere.avecimage{padding-bottom:34px;background:linear-gradient(180deg,rgba(6,23,30,.55),rgba(6,23,30,.94) 70%),var(--img) center top/cover no-repeat,#0d4253}ol.morts li{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}ol.morts li>span:last-child{display:none}.ctx{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}.bar.mes{grid-template-columns:minmax(0,44%) 1fr 48px 44px;gap:8px}.bar.mes .ps,.bar.mes .role{display:none}.ctx .bar{grid-template-columns:minmax(0,40%) 1fr 84px}.tnav button{padding:12px 10px;font-size:14px}.kpis.six{grid-template-columns:repeat(2,1fr)}.compo,.grille3,.grille2{grid-template-columns:1fr}}
+@media(max-width:820px){.banniere.avecimage{padding-bottom:34px;background:linear-gradient(180deg,rgba(6,23,30,.55),rgba(6,23,30,.94) 70%),var(--img) center top/cover no-repeat,#0d4253}ol.morts li{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}.ctx{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}.bar.mes{grid-template-columns:minmax(0,44%) 1fr 48px 44px;gap:8px}.bar.mes .ps,.bar.mes .role{display:none}.ctx .bar{grid-template-columns:minmax(0,58%) 1fr 72px}.tnav button{padding:12px 10px;font-size:14px}.kpis.six{grid-template-columns:repeat(2,1fr)}.compo,.grille3,.grille2{grid-template-columns:1fr}}
 @media(max-width:820px){
   .kpis{grid-template-columns:repeat(2,1fr)}
   .art{display:none}
@@ -147,10 +206,14 @@ th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
   .top .logo{width:76px;height:76px}h1{font-size:26px}.banniere h2{font-size:24px}
   .pulls{grid-template-columns:1fr 1fr}
 }
+/* Grands écrans */
+@media(min-width:1400px){.kpis.six{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:820px){.qgrille{grid-template-columns:1fr 1fr;gap:8px}.qtuile{padding:12px 8px 10px}.qicone{width:44px;height:44px;margin-bottom:8px}.qicone svg{width:24px;height:24px}.qnom{font-size:13px}.qdet{font-size:11px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="langue-barre"><span>Client</span><span id="langue" class="langue"></span></div>
   <header class="top">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="logo" width="110" height="110" role="img" aria-label="Emblème E">
   <defs>
@@ -222,10 +285,11 @@ th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
   <nav class="tnav" id="vues"></nav>
   <div id="vue"></div>
   <footer>
-    Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids : Blizzard Entertainment. Emblème E original. Polices Cinzel et Inter sous licence SIL Open Font License.
+    Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids et icônes des sorts : Blizzard Entertainment. Infobulles : Wowhead. Emblème E original. Polices Cinzel et Inter sous licence SIL Open Font License.
   </footer>
 </div>
-<script src="donnees.js?v=mxotl4oe"></script>
-<script src="app.js?v=mxotl4oe"></script>
+<script src="donnees.js?v=mxp5rqgh"></script>
+<script src="guides.js?v=mxp5rqgh"></script>
+<script src="app.js?v=mxp5rqgh"></script>
 </body>
 </html>
