@@ -184,13 +184,13 @@ function vueBoss(r,s){
       ${etat.p!==null?`<button class="btn" ${etat.p>0?"":"disabled"} onclick="etat.p--;rendre()">◀ Précédent</button><button class="btn" ${etat.p<b.pulls.length-1?"":"disabled"} onclick="etat.p++;rendre()">Suivant ▶</button><button class="btn" onclick="etat.p=null;rendre()">Tous les pulls</button>`
         :`<button class="btn" onclick="etat.p=${b.pulls.findIndex(p=>p.kill)>=0?b.pulls.findIndex(p=>p.kill):b.pulls.findIndex(p=>p.pv===b.best)};rendre()">${b.tue?"Voir le kill":"Meilleur pull"}</button>`}</div>
   </section>
-  ${enteteQualite(guideBoss(b.nom),etat.p!==null&&b.pulls[etat.p]?[b.pulls[etat.p]]:b.pulls)}
+  ${enteteQualite(guideBoss(b.nom),etat.p!==null&&b.pulls[etat.p]?[b.pulls[etat.p]]:b.pulls,b.pulls)}
   ${etat.p!==null&&b.pulls[etat.p]?vuePull(r,b,b.pulls[etat.p],g):vueEnsemble(r,b,g,wipes,tot,kill,bestW)}`;
 }
 
 // ── Fiche mécaniques : seules les erreurs sont affichées ──
 function erreursPull(D,regle){
-  const v=(D.parCapacite||{})[regle.capacite]||{};
+  const v={};[regle.capacite,...(regle.alias||[])].forEach(n=>Object.entries((D.parCapacite||{})[n]||{}).forEach(([j,x])=>v[j]=(v[j]||0)+x));
   const role=n=>(D.joueurs.find(j=>j.nom===n)||{}).role;
   let L=Object.entries(v).filter(([,x])=>x>0);
   if(regle.regle==="hors_tank") L=L.filter(([n])=>role(n)!=="Tank");
@@ -247,9 +247,11 @@ function tauxErreur(rg,pulls){
   const e=parts.reduce((s,x)=>s+x,0)/parts.length;
   return {e,detail:`${fr(100*e,0)} % des joueurs en erreur${avec.length>1?", en moyenne par pull":""}`};
 }
-function enteteQualite(guide,pulls){
+function vueSurBoss(rg,tous){const n=[rg.capacite,...(rg.alias||[])];return tous.some(p=>p.detail&&p.detail.parCapacite&&n.some(x=>Object.keys(p.detail.parCapacite[x]||{}).length));}
+function enteteQualite(guide,pulls,tous=pulls){
   const R=(guide&&guide.analyse)||[];
-  const tuiles=R.map(rg=>{const t=tauxErreur(rg,pulls);if(!t)return "";const q=qualite(t.e);const ty=MECA.get(rg.capacite);
+  const tuiles=R.map(rg=>{const t=tauxErreur(rg,pulls);if(!t)return "";
+    if(!vueSurBoss(rg,tous)) return `<div class="qtuile neutre" title="Personne n'a été touché sur ce boss, ou la capacité porte un autre nom dans les logs."><div class="qicone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M8 12h8"/></svg></div><div class="qnom">${rg.capacite}</div><div class="qqual">—</div><div class="qdet">aucun dégât relevé sur ce boss</div></div>`;const q=qualite(t.e);const ty=MECA.get(rg.capacite);
     const gl=GLYPHES[ty==="evitable_hors_tank"?"evitable":ty]||GLYPHES.defaut;
     return `<div class="qtuile" style="--q:${q.c}" onclick="document.getElementById('mc-${rg.capacite.replace(/\W+/g,'-')}')?.scrollIntoView({behavior:'smooth',block:'center'})" title="${rg.capacite} : ${t.detail} — ${q.nom} (${q.txt})">
       <div class="qicone">${SORTS[rg.capacite]?lienSort(rg.capacite,`<img src="${urlIcone(SORTS[rg.capacite].icone)}" alt="">`):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${gl}</svg>`}</div>

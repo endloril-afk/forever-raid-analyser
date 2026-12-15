@@ -358,3 +358,86 @@ window.GUIDES = [
     ]
   }
 ];
+
+// ── Mécaniques suivies dans les rapports (en plus de celles déclarées dans la fiche) ──
+// regle : evitable (toute personne touchée), hors_tank (un non-tank touché), anormal (plus du double de la normale du pull).
+// alias : autres noms possibles de la capacité dans les logs.
+(function () {
+  const A = {
+    "bandalar": [
+      { capacite: "Wild Slash", regle: "hors_tank", titre: "Wild Slash sur un non-tank", conseil: "Le frontal ne doit toucher que le tank : rester derrière le boss, le tank le garde dos au raid." },
+      { capacite: "Heaven's Wrath", regle: "anormal", facteur: 2, titre: "Heaven's Wrath : trop près des autres", conseil: "Ciblé ou voisin d'un ciblé : s'écarter de 10 m. Sont listés ceux qui en ont pris plus du double de la normale du pull." }
+    ],
+    "sylvestris-dusksong": [
+      { capacite: "Rain of Arrows", regle: "evitable", titre: "Restés sous Rain of Arrows", conseil: "La zone dure 20 s : en sortir tout de suite." },
+      { capacite: "Ruination", regle: "evitable", titre: "Ruination non dissipée", conseil: "La malédiction explose au bout de 10 s : chaque joueur touché est une dissipation manquée." },
+      { capacite: "Charged Shot", regle: "hors_tank", titre: "Charged Shot sur un non-tank", conseil: "Provocation pendant l'incantation, pas après : sinon le tir part sur quelqu'un d'autre." },
+      { capacite: "Ricochet", regle: "anormal", facteur: 2, titre: "Ricochet : trop groupés", conseil: "Le tir rebondit de joueur en joueur : rester à 11 m des autres." },
+      { capacite: "Storm Leap", regle: "anormal", facteur: 2, titre: "Storm Leap : trop groupés", conseil: "Rester écartés de 10 m pour ne pas prendre les sauts des autres." }
+    ],
+    "ancient-of-decay": [
+      { capacite: "Spore Explosion", alias: ["Putrefaction"], regle: "evitable", titre: "Touchés par les champignons", conseil: "Pendant Putrefaction, se déplacer en groupe, peu et dans le même sens, sans marcher sur les champignons." },
+      { capacite: "Mycosis", regle: "anormal", facteur: 2, titre: "Mycosis gardé trop longtemps", conseil: "Aller vite sur la zone prévue pour être dissipé. Sont listés ceux qui en ont pris plus du double de la normale." },
+      { capacite: "Rotting Breath", regle: "hors_tank", titre: "Rotting Breath sur un non-tank", conseil: "Le boss doit rester tourné dos au raid." }
+    ],
+    "time-lost-battalion": [
+      { capacite: "Fel Fire", regle: "evitable", titre: "Debout dans le feu (Fel Fire)", conseil: "Sortir des flammes laissées par Chaos Brand." },
+      { capacite: "Boulder Toss", regle: "evitable", titre: "Touchés par Boulder Toss", conseil: "Ne jamais rester dans l'axe de Basaltus." },
+      { capacite: "Chaotic Attack", regle: "anormal", facteur: 2, titre: "Chaotic Attack : trop groupés", conseil: "Pendant Metamorphosis, rester écartés de 10 m." },
+      { capacite: "Fel Kindling", regle: "anormal", facteur: 2, titre: "Fel Kindling dissipé trop tard", conseil: "Dissiper les 4 joueurs tout de suite, et s'en écarter en attendant." },
+      { capacite: "Arcane Bloom", regle: "anormal", facteur: 2, titre: "Arcane Bloom dans le raid", conseil: "Sortir du raid avant la dissipation." }
+    ],
+    "kathris-the-haunted": [
+      { capacite: "Shriek", regle: "evitable", titre: "Touchés par Shriek (non interrompu)", conseil: "Shriek doit être interrompu : s'il touche le raid, c'est une interruption manquée." },
+      { capacite: "Tortured Mind", regle: "anormal", facteur: 2, titre: "Tortured Mind dissipé trop tard", conseil: "Décurser en priorité : au bout de 12 s, c'est le contrôle mental." },
+      { capacite: "Shrouding Bolt", regle: "hors_tank", titre: "Shrouding Bolt sur un non-tank", conseil: "Le coup est pour le tank : un autre joueur touché signale une perte d'aggro." }
+    ],
+    "anara-chillwind": [
+      { capacite: "Starfall", regle: "evitable", titre: "Touchés par Starfall", conseil: "Bouger avec le raid dès la fin de l'incantation." },
+      { capacite: "Collapsing Star", regle: "evitable", titre: "Debout dans une Collapsing Star", conseil: "Ne pas rester dans les zones laissées par les marques dissipées." },
+      { capacite: "Singularity", regle: "evitable", titre: "Pris dans Singularity", conseil: "Rester loin d'Anara pendant la canalisation." },
+      { capacite: "Lunar Fire", alias: ["Umbral Fire"], regle: "hors_tank", titre: "Lunar / Umbral Fire dissipé près du raid", conseil: "Le tank marqué part de l'autre côté avant d'être dissipé." },
+      { capacite: "Lunar Mark", alias: ["Umbral Mark"], regle: "anormal", facteur: 2, titre: "Marque gardée trop longtemps", conseil: "Aller vite à la zone prévue pour être dissipé." }
+    ],
+    "elder-minderel": [
+      { capacite: "Cyclone", regle: "evitable", titre: "Pris dans Cyclone", conseil: "Se placer d'avance et éviter l'aller comme le retour." },
+      { capacite: "Lucent Beam", regle: "evitable", titre: "Debout dans Lucent Beam", conseil: "Sortir des rayons des chasseresses." },
+      { capacite: "Lunar Rage", regle: "evitable", titre: "Restés près de Lunar Rage", conseil: "S'éloigner de la chasseresse et changer de cible pendant 15 s." },
+      { capacite: "Enfeeble", regle: "evitable", titre: "Enfeeble non dissipé", conseil: "La malédiction explose au bout de 10 s : chaque joueur touché est une dissipation manquée." },
+      { capacite: "Bloom", alias: ["Wither"], regle: "anormal", facteur: 2, titre: "Bloom / Wither dissipés trop tard", conseil: "Poisons et maladies à retirer vite." }
+    ],
+    "tracker-stillwind": [
+      { capacite: "Multi-Shot", regle: "evitable", titre: "Touchés par Multi-Shot", conseil: "Sortir du cône dès l'incantation." },
+      { capacite: "Freezing Arrow", regle: "evitable", titre: "Pièges déclenchés", conseil: "Éviter les pièges (sauf le tank libre, à la demande)." },
+      { capacite: "Burning Blade", regle: "hors_tank", titre: "Burning Blade sur un non-tank", conseil: "Ne pas rester devant le boss." }
+    ],
+    "well-of-sorrow": [
+      { capacite: "Violent Swell", regle: "evitable", titre: "Violent Swell : personne au corps à corps", conseil: "Il suffit d'un joueur au corps à corps du boss en permanence pour ne jamais le déclencher." }
+    ],
+    "amethrax": [
+      { capacite: "Crystal Breaker", regle: "hors_tank", titre: "Crystal Breaker sur un non-tank", conseil: "Rester derrière le boss ; l'autre tank provoque tout de suite après chaque coup." },
+      { capacite: "Unstable Amethyst", regle: "evitable", titre: "Restés près d'un Unstable Amethyst", conseil: "S'éloigner des gros cristaux dès leur apparition." }
+    ],
+    "chillhowl": [
+      { capacite: "Furious Smash", regle: "evitable", titre: "Touchés par Furious Smash", conseil: "Être à plus de 20 m du boss à la fin de Frigid Squall." },
+      { capacite: "Snowlder Toss", regle: "evitable", titre: "Touchés par Snowlder Toss", conseil: "S'écarter de 5 m avant l'impact de la boule de neige." },
+      { capacite: "Stalagmite Upheaval", regle: "anormal", facteur: 2, titre: "Stalagmite Upheaval : trop groupés", conseil: "Rester écartés de 5 m en permanence." }
+    ],
+    "elder-tangleclaw": [
+      { capacite: "Chain Lightning", regle: "anormal", facteur: 2, titre: "Chain Lightning : trop groupés", conseil: "Rester écartés de 5 m pour couper les rebonds." }
+    ],
+    "khalith-the-dreadspinner": [
+      { capacite: "Dreadful Pierce", regle: "hors_tank", titre: "Dreadful Pierce sur un non-tank", conseil: "Le coup est pour le tank d'Arrax." },
+      { capacite: "Ruinous Blight", regle: "anormal", facteur: 2, titre: "Ruinous Blight gardé trop longtemps", conseil: "Retirer le poison dès que possible." }
+    ],
+    "onyxia": [
+      { capacite: "Breath", alias: ["Deep Breath"], regle: "evitable", titre: "Touchés par le souffle (Breath)", conseil: "Dès l'alerte, quitter la trajectoire d'Onyxia." },
+      { capacite: "Tail Sweep", regle: "evitable", titre: "Touchés par Tail Sweep", conseil: "Ne jamais se placer derrière Onyxia." },
+      { capacite: "Flame Breath", regle: "hors_tank", titre: "Flame Breath sur un non-tank", conseil: "Rester sur le flanc, jamais devant." },
+      { capacite: "Wing Buffet", regle: "hors_tank", titre: "Wing Buffet sur un non-tank", conseil: "Rester sur le flanc, jamais devant." },
+      { capacite: "Cleave", regle: "hors_tank", titre: "Cleave sur un non-tank", conseil: "La mêlée tape depuis le côté." },
+      { capacite: "Fireball", regle: "anormal", facteur: 2, titre: "Fireball : trop groupés", conseil: "En phase 2, rester écartés de 8-10 m." }
+    ]
+  };
+  for (const g of window.GUIDES) if (A[g.id] && !g.analyse) g.analyse = A[g.id];
+})();
