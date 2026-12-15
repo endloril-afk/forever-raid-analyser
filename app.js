@@ -57,10 +57,10 @@ function vueMesure(R,coupure){
   // panneau de contexte selon la mesure
   let ctx="";
   if(m==="degats"){
-    const roles=["DPS","Tank","Soins"].map(ro=>({nom:ro,total:J.filter(j=>j.role===ro).reduce((s,j)=>s+j.degats,0)}));
-    ctx=`<h3>Répartition par rôle</h3><div class="muted small">Part des dégâts infligés</div>${barres(roles,x=>x.total,x=>`<span>${x.nom}</span>`,x=>` <span class="src">${fr(100*x.total/total,0)} %</span>`)}`;
+    ctx="";
   } else if(m==="soins"){
-    const h=J.filter(j=>j.soins>0&&j.role==="Soins").sort((a,b)=>b.soins-a.soins);
+    const ps=j=>j.surSoins/((j.soins+j.surSoins)||1);
+    const h=J.filter(j=>j.soins>0&&j.role==="Soins").sort((a,b)=>ps(b)-ps(a));
     ctx=`<h3>Sur-soins des soigneurs</h3><div class="muted small">Part des soins perdus en sur-soins (${fr(100*R.surSoins/(R.soins+R.surSoins),0)} % pour le raid)</div>
       <div class="bars">${h.map(j=>{const p=100*j.surSoins/((j.soins+j.surSoins)||1);return `<div class="bar"><span class="lbl">${nom(j)}</span><span class="trk"><span class="fill" style="width:${p}%;background:var(--bronze)"></span></span><span class="val">${fr(p,0)} %</span></div>`}).join("")}</div>`;
   } else if(m==="subis"){
@@ -71,7 +71,7 @@ function vueMesure(R,coupure){
   }
   return `<section class="carte">
     <div class="mesures">${MESURES.map(([k,l])=>`<button class="${k===m?"on":""}" onclick="etat.m='${k}';rendre()">${l}</button>`).join("")}</div>
-    <div class="grille2" style="margin-top:14px">
+    <div class="${ctx?"grille2":"seule"}" style="margin-top:14px">
       <div><h3>${titres[m]}</h3><div class="muted small">${sous[m]}</div><div class="bars">${lignes}</div></div>
       <div class="ctx">${ctx}</div>
     </div></section>`;
@@ -98,12 +98,44 @@ const guidesRaid=zone=>GUIDES.filter(g=>g.raid===zone);
 const tagMeca=nom=>{const t=MECA.get(nom);return t?`<span class="tm ${TYPES[t][1]}">${TYPES[t][0]}</span>`:""};
 const estEvitable=nom=>{const t=MECA.get(nom);return t==="evitable"||t==="evitable_hors_tank"};
 const ROLES_G=[["tank","Tanks"],["soins","Soigneurs"],["distance","Distance"],["melee","Mêlée"]];
+
+// ── Schémas de placement (dessins originaux, grille 100 × 70) ──
+const ROLE_P={T:["Tank","#4a90d9"],H:["Soin","#3fbf5f"],D:["Distance","#b77cf0"],M:["Mêlée","#e8a23c"]};
+const ZC={danger:["rgba(220,60,61,.28)","#dc3c3d"],sur:["rgba(10,172,35,.18)","#0aac23"],eau:["rgba(60,150,210,.28)","#5fb0e0"],info:["rgba(217,178,95,.08)","rgba(217,178,95,.55)"],mur:["rgba(140,150,150,.35)","#9aa"]};
+function schema(s){
+  const K=6,X=v=>v*K,txt=(x,y,l,c="#e9dfc8",sz=15,w=600,ancre="middle")=>{if(!l)return "";const L=l.length*sz*.55+12,h=sz+7,x0=ancre==="start"?X(x)-6:X(x)-L/2;
+    return `<rect x="${x0}" y="${X(y)-sz+1}" width="${L}" height="${h}" rx="${h/2}" fill="rgba(6,23,30,.82)"/><text x="${ancre==="start"?X(x):X(x)}" y="${X(y)+2}" text-anchor="${ancre}" font-size="${sz}" font-weight="${w}" fill="${c}">${l}</text>`;};
+  let g=s.salle==="rect"?`<rect x="${X(2)}" y="${X(2)}" width="${X(96)}" height="${X(66)}" rx="14" class="sol"/>`:`<ellipse cx="${X(50)}" cy="${X(35)}" rx="${X(48)}" ry="${X(33)}" class="sol"/>`;
+  const fl=[],lab=[];
+  for(const e of s.el){const c=ZC[e.c||"danger"]||ZC.danger;
+    if(e.t==="zone") g+=`<circle cx="${X(e.x)}" cy="${X(e.y)}" r="${X(e.r)}" fill="${c[0]}" stroke="${c[1]}" stroke-dasharray="${e.c==="info"?"5 5":"0"}"/>`+txt(e.x,e.y+e.r+3.4,e.l,c[1]);
+    else if(e.t==="rect") g+=`<rect x="${X(e.x)}" y="${X(e.y)}" width="${X(e.w)}" height="${X(e.h)}" rx="6" fill="${c[0]}" stroke="${c[1]}"/>`+txt(e.x+e.w/2,e.y+e.h/2+1.2,e.l,c[1]);
+    else if(e.t==="cone"){const a1=(e.dir-e.a/2)*Math.PI/180,a2=(e.dir+e.a/2)*Math.PI/180,r=X(e.r),cx=X(e.x),cy=X(e.y);
+      g+=`<path d="M${cx},${cy} L${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)} Z" fill="${c[0]}" stroke="${c[1]}"/>`;
+      const m=e.dir*Math.PI/180;lab.push(txt(e.x+Math.cos(m)*e.r*.86,e.y+Math.sin(m)*e.r*.86+1,e.l,c[1],14));}
+    else if(e.t==="ecart") g+=`<circle cx="${X(e.x)}" cy="${X(e.y)}" r="${X(e.r)}" fill="none" stroke="rgba(233,223,200,.5)" stroke-dasharray="3 4"/>`;
+    else if(e.t==="fleche"){const cc=e.c?(ZC[e.c]||ZC.info)[1]:"#e9dfc8";fl.push(`<line x1="${X(e.x1)}" y1="${X(e.y1)}" x2="${X(e.x2)}" y2="${X(e.y2)}" stroke="${cc}" stroke-width="2.2" marker-end="url(#pf-${cc.replace(/\W/g,"")})"/>`+(Math.abs(e.x2-e.x1)<Math.abs(e.y2-e.y1)?txt((e.x1+e.x2)/2+2.4,(e.y1+e.y2)/2+1,e.l,cc,14,600,"start"):txt((e.x1+e.x2)/2,(e.y1+e.y2)/2-3.6,e.l,cc,14)));}
+  }
+  for(const e of s.el){
+    if(e.t==="boss") fl.push(`<circle cx="${X(e.x)}" cy="${X(e.y)}" r="15" fill="#5a1717" stroke="#dc3c3d" stroke-width="2.5"/><path d="M${X(e.x)-6},${X(e.y)-3} l3,-5 l3,4 l3,-4 l3,5 v6 h-12z" fill="#f1d48d"/>`),lab.push(txt(e.x+3.4,e.y+.9,e.l,"#f2e8d2",15,700,"start"));
+    else if(e.t==="add") fl.push(`<rect x="${X(e.x)-8}" y="${X(e.y)-8}" width="16" height="16" rx="3" transform="rotate(45 ${X(e.x)} ${X(e.y)})" fill="#3d2a12" stroke="#fbb315" stroke-width="2"/>`),lab.push(txt(e.x,e.y+4.8,e.l,"#fbb315",14));
+    else if(e.t==="p"){const [n,c]=ROLE_P[e.r];for(const [x,y] of e.pts) fl.push(`<circle cx="${X(x)}" cy="${X(y)}" r="11" fill="${c}" stroke="#06171e" stroke-width="2"/><text x="${X(x)}" y="${X(y)+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#06171e">${e.r==="H"?"S":e.r}</text>`);}
+    else if(e.t==="txt") lab.push(txt(e.x,e.y,e.l,"#cbbf9f",14,500));
+  }
+  const couleurs=[...new Set(s.el.filter(e=>e.t==="fleche").map(e=>e.c?(ZC[e.c]||ZC.info)[1]:"#e9dfc8"))];
+  const defs=`<defs>${couleurs.map(c=>`<marker id="pf-${c.replace(/\W/g,"")}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}</defs>`;
+  return `<figure class="schema"><figcaption>${s.titre}</figcaption><svg viewBox="0 0 600 420" role="img" aria-label="${s.titre}">${defs}${g}${fl.join("")}${lab.join("")}</svg><p>${s.notes||""}</p></figure>`;
+}
+const LEGENDE_P=`<div class="leg-p">${Object.entries(ROLE_P).map(([k,[n,c]])=>`<span><i style="background:${c}">${k==="H"?"S":k}</i>${n}</span>`).join("")}<span><i class="b"></i>Boss</span><span><i class="a"></i>Add</span><span><i class="z"></i>Danger</span><span><i class="s"></i>Zone sûre / mouvement</span></div>`;
+function blocPlacement(g){const L=(window.PLACEMENTS||{})[g.id];if(!L||!L.length)return "";
+  return `<h4 style="margin-top:16px">Placement</h4>${LEGENDE_P}<div class="schemas">${L.map(schema).join("")}</div><div class="muted small" style="margin-top:6px">Schémas de principe dessinés pour la guilde, pas à l'échelle.</div>`;}
 function ficheGuide(g,complet=true){
   return `<div class="fiche">
     <div class="fiche-tete"><div><div class="kicker">${g.raid} · ${g.duree} · difficulté ${g.difficulte} · ${g.compo}</div><h3 class="fiche-nom">${g.nom}</h3></div>
       <a class="btn" href="${g.source}" target="_blank" rel="noopener">Guide complet sur Method.gg ↗</a></div>
     <p class="fiche-resume">${g.resume}</p>
     ${complet?`<div class="fiche-roles">${ROLES_G.map(([k,l])=>`<div><h4>${l}</h4><ul>${(g.roles[k]||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>`:""}
+    ${blocPlacement(g)}
     <h4 style="margin-top:14px">Mécaniques</h4>
     <ul class="fiche-mecas">${g.mecas.map(m=>`<li><span class="fm-nom">${nomSort(m.nom)}</span>${tagMeca(m.nom)}<span class="fm-note">${m.note}</span></li>`).join("")}</ul>
   </div>`;
@@ -216,7 +248,7 @@ function blocMecas(guide,pulls){
     avec.forEach(p=>erreursPull(p.detail,rg).forEach(e=>{const y=parJ.get(e.nom)||{nom:e.nom,classe:e.classe,x:0,n:0,pulls:[]};y.x+=e.x;y.n++;y.pulls.push(p.num);parJ.set(e.nom,y)}));
     const L=[...parJ.values()].sort((a,b)=>b.n-a.n||b.x-a.x);
     if(!L.length) return "";
-    return `<div class="meca-carte" id="mc-${rg.capacite.replace(/\W+/g,"-")}"><div class="mc-tete">${icone(rg.capacite,22)}<span class="mc-titre">${rg.titre}</span>${tagMeca(rg.capacite)}<span class="mc-n">${L.length} joueur${L.length>1?"s":""}</span></div>
+    return `<div class="meca-carte" id="mc-${rg.capacite.replace(/\W+/g,"-")}"><div class="mc-tete">${icone(rg.capacite,22)}<div class="mc-txt"><span class="mc-titre">${rg.titre}</span><div class="mc-meta">${tagMeca(rg.capacite)}<span class="mc-n">${L.length} joueur${L.length>1?"s":""} en erreur</span></div></div></div>
       <div class="mc-conseil">${rg.conseil}</div>
       ${(()=>{const li=j=>`<li><span class="lbl">${nom(j)}</span><span class="mc-val">${big(j.x)}</span>${seul?"":`<span class="mc-pulls" title="Pulls : ${j.pulls.join(", ")}">${j.n} pull${j.n>1?"s":""}</span>`}</li>`;
         const k=L.length<=10?L.length:8;return `<ul class="mc-liste">${L.slice(0,k).map(li).join("")}</ul>${L.length>k?`<details class="mc-plus"><summary>voir les ${L.length-k} autres</summary><ul class="mc-liste">${L.slice(k).map(li).join("")}</ul></details>`:""}`;})()}</div>`;
