@@ -113,6 +113,9 @@ function schema(s){
     else if(e.t==="cone"){const a1=(e.dir-e.a/2)*Math.PI/180,a2=(e.dir+e.a/2)*Math.PI/180,r=X(e.r),cx=X(e.x),cy=X(e.y);
       g+=`<path d="M${cx},${cy} L${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)} Z" fill="${c[0]}" stroke="${c[1]}"/>`;
       const m=e.dir*Math.PI/180;lab.push(txt(e.x+Math.cos(m)*e.r*.86,e.y+Math.sin(m)*e.r*.86+1,e.l,c[1],14));}
+    else if(e.t==="couloir"){const dx=e.x2-e.x1,dy=e.y2-e.y1,n=Math.hypot(dx,dy)||1,ox=-dy/n*e.w/2,oy=dx/n*e.w/2;
+      g+=`<polygon points="${[[e.x1+ox,e.y1+oy],[e.x2+ox,e.y2+oy],[e.x2-ox,e.y2-oy],[e.x1-ox,e.y1-oy]].map(([x,y])=>X(x)+","+X(y)).join(" ")}" fill="${c[0]}" stroke="${c[1]}"/>`;
+      if(e.l) lab.push(txt((e.x1+e.x2)/2,(e.y1+e.y2)/2+1,e.l,c[1],14));}
     else if(e.t==="ecart") g+=`<circle cx="${X(e.x)}" cy="${X(e.y)}" r="${X(e.r)}" fill="none" stroke="rgba(233,223,200,.5)" stroke-dasharray="3 4"/>`;
     else if(e.t==="fleche"){const cc=e.c?(ZC[e.c]||ZC.info)[1]:"#e9dfc8";fl.push(`<line x1="${X(e.x1)}" y1="${X(e.y1)}" x2="${X(e.x2)}" y2="${X(e.y2)}" stroke="${cc}" stroke-width="2.2" marker-end="url(#pf-${cc.replace(/\W/g,"")})"/>`+(Math.abs(e.x2-e.x1)<Math.abs(e.y2-e.y1)?txt((e.x1+e.x2)/2+2.4,(e.y1+e.y2)/2+1,e.l,cc,14,600,"start"):txt((e.x1+e.x2)/2,(e.y1+e.y2)/2-3.6,e.l,cc,14)));}
   }

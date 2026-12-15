@@ -233,5 +233,30 @@ window.PLACEMENTS = {
       { t: "p", r: "D", pts: [[26, 20], [34, 30], [28, 44], [66, 20], [74, 30], [70, 44]] }, { t: "ecart", x: 34, y: 30, r: 5 },
       { t: "p", r: "H", pts: [[30, 56], [70, 56]] }, { t: "p", r: "M", pts: [[20, 40], [80, 40]] }
     ] }
+    ,
+    { titre: "Souffle depuis le nord-est", salle: "rond", notes: "Onyxia vole autour de la salle et souffle à travers, depuis sa position. Dès l'alerte, se mettre sur un côté de son axe, jamais au milieu.", el: [
+      { t: "couloir", x1: 78, y1: 12, x2: 24, y2: 62, w: 15, c: "danger", l: "Deep Breath" },
+      { t: "boss", x: 84, y: 8, l: "" },
+      { t: "p", r: "T", pts: [[50, 6]] }, { t: "p", r: "M", pts: [[38, 9], [78, 40]] },
+      { t: "p", r: "D", pts: [[30, 18], [68, 58]] }, { t: "p", r: "H", pts: [[22, 32], [72, 48]] }
+    ] },
+    { titre: "Souffle depuis le sud", salle: "rond", notes: "Axe nord-sud : le raid se répartit à gauche et à droite du couloir.", el: [
+      { t: "couloir", x1: 50, y1: 60, x2: 50, y2: 7, w: 13, c: "danger", l: "Deep Breath" },
+      { t: "boss", x: 50, y: 65, l: "" },
+      { t: "p", r: "D", pts: [[32, 14], [70, 16]] }, { t: "p", r: "H", pts: [[30, 22], [72, 24]] },
+      { t: "p", r: "M", pts: [[32, 31], [70, 32]] }, { t: "p", r: "T", pts: [[68, 46]] }
+    ] },
+    { titre: "Souffle depuis le nord-ouest", salle: "rond", notes: "Axe en diagonale : un groupe au nord-est, l'autre au sud-ouest.", el: [
+      { t: "couloir", x1: 22, y1: 12, x2: 78, y2: 60, w: 15, c: "danger", l: "Deep Breath" },
+      { t: "boss", x: 16, y: 8, l: "" },
+      { t: "p", r: "H", pts: [[50, 5], [30, 47]] }, { t: "p", r: "D", pts: [[62, 11], [32, 56]] },
+      { t: "p", r: "M", pts: [[72, 20], [24, 40]] }, { t: "p", r: "T", pts: [[20, 31]] }
+    ] },
+    { titre: "Souffle depuis l'ouest", salle: "rond", notes: "Axe est-ouest : un groupe au nord, l'autre au sud.", el: [
+      { t: "couloir", x1: 12, y1: 35, x2: 92, y2: 35, w: 14, c: "danger", l: "Deep Breath" },
+      { t: "boss", x: 6, y: 35, l: "" },
+      { t: "p", r: "H", pts: [[44, 12], [60, 56]] }, { t: "p", r: "D", pts: [[58, 12], [44, 58]] },
+      { t: "p", r: "M", pts: [[52, 21], [52, 49]] }, { t: "p", r: "T", pts: [[32, 48]] }
+    ] }
   ]
 };
