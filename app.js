@@ -17,6 +17,11 @@ const IMAGES={
 const imageRaid=(zone,i=0)=>{const l=IMAGES[zone]||IMAGES[zone.replace("’","'")];return l?CDN+l[i%l.length]:null;};
 const banniere=(img)=>img?` avecimage" style="--img:url('${img}')`:"";
 const CREDIT=img=>img?`<span class="credit">Image : Blizzard Entertainment</span>`:"";
+// Raid d'un boss (d'après la base de guides), sinon la zone du rapport.
+const zoneBoss=(nom,r)=>{const g=GUIDES.find(x=>x.logs.includes(nom)||x.nom===nom);return g?g.raid:r.zone;};
+const zonesRaid=r=>[...new Set(r.bosses.map(b=>zoneBoss(b.nom,r)))];
+// Bandeau à plusieurs images : une bande par raid, dans l'ordre de la soirée.
+const bandes=zones=>`<div class="bandes">${zones.map(z=>{const img=imageRaid(z);return `<div class="bande" style="${img?`--img:url('${img}')`:""}"><span>${z}</span></div>`;}).join("")}</div><div class="voile"></div>`;
 const CLOUS=`<span class="clou a"></span><span class="clou b"></span><span class="clou c"></span><span class="clou d"></span>`;
 
 // Préparation des pulls (pas de note pour l'instant)
@@ -132,8 +137,11 @@ function vueRecap(r,s){
   const val=(j,k)=>k==="dps"?j.degats/T:k==="hps"?j.soins/T:j[k];
   const lignes=[...J].sort((a,b)=>typeof val(a,tri)==="string"?String(val(a,tri)).localeCompare(val(b,tri)):val(b,tri)-val(a,tri));
   return `
-  <section class="banniere${banniere(imageRaid(r.zone))}">${CLOUS}${CREDIT(imageRaid(r.zone))}
-    <h2>${r.zone} <span class="diff"><i></i>${r.diff.toUpperCase()}</span></h2>
+  ${(()=>{const Z=zonesRaid(r);return Z.length>1
+    ?`<section class="banniere multi">${bandes(Z)}${CLOUS}${CREDIT(true)}
+    <h2>${Z.join(" · ")} <span`
+    :`<section class="banniere${banniere(imageRaid(Z[0]))}">${CLOUS}${CREDIT(imageRaid(Z[0]))}
+    <h2>${Z[0]} <span`;})()} class="diff"><i></i>${r.diff.toUpperCase()}</span></h2>
     <div class="muted" style="position:relative;margin-top:4px">${dateFr(s.date)} · ${J.length} joueurs · ${pulls} pulls sur ${r.bosses.length} boss</div>
     <div class="bossrow">${r.bosses.map(b=>`<span class="chip" style="${b.tue?"border-color:var(--s-good)":""}"><span class="dot" style="--c:var(${b.tue?"--s-good":"--s-warn"})"></span>${b.nom} · ${b.tue?"tué":fr(b.best)+" %"} <span class="muted">(${b.pulls.length})</span></span>`).join("")}</div>
   </section>
@@ -176,9 +184,9 @@ function vueBoss(r,s){
   g+="</svg>";
   return `
   <div class="filtres">${r.bosses.map((x,i)=>`<button class="${i===etat.b?'on':''}" onclick="etat.b=${i};etat.p=null;rendre()"><span class="dot" style="--c:var(${x.tue?'--s-good':'--s-warn'})"></span>${x.nom}</button>`).join("")}</div>
-  <section class="banniere${banniere(imageRaid(r.zone,etat.b))}">${CLOUS}${CREDIT(imageRaid(r.zone,etat.b))}
+  ${(()=>{const z=zoneBoss(b.nom,r),img=imageRaid(z,r.bosses.filter((x,i)=>i<etat.b&&zoneBoss(x.nom,r)===z).length);return `<section class="banniere${banniere(img)}">${CLOUS}${CREDIT(img)}`;})()}
     <h2>${b.nom} <span class="diff"><i></i>${b.difficulte.toUpperCase()}</span>${b.tue?`<span class="chip" style="border-color:var(--s-good);font-family:var(--f-txt)"><span class="dot" style="--c:var(--s-good)"></span>Tué</span>`:""}</h2>
-    <div class="muted" style="position:relative;margin-top:4px">${r.zone} · ${dateFr(s.date)}</div>
+    <div class="muted" style="position:relative;margin-top:4px">${zoneBoss(b.nom,r)} · ${dateFr(s.date)}</div>
     <div class="controles"><b style="font-size:14px">Pulls :</b>
       <select onchange="etat.p=this.value===''?null:+this.value;rendre()"><option value="">Tous les pulls (${b.pulls.length})</option>${b.pulls.map((p,i)=>`<option value="${i}" ${etat.p===i?"selected":""}>Pull ${p.num} · ${p.kill?"kill":fr(p.pv)+" %"} · ${mmss(p.d)}</option>`).join("")}</select>
       ${etat.p!==null?`<button class="btn" ${etat.p>0?"":"disabled"} onclick="etat.p--;rendre()">◀ Précédent</button><button class="btn" ${etat.p<b.pulls.length-1?"":"disabled"} onclick="etat.p++;rendre()">Suivant ▶</button><button class="btn" onclick="etat.p=null;rendre()">Tous les pulls</button>`

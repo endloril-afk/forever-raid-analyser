@@ -210,6 +210,14 @@ th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
 /* Grands écrans */
 @media(min-width:1400px){.kpis.six{grid-template-columns:repeat(6,1fr)}}
 @media(max-width:820px){.qgrille{grid-template-columns:1fr 1fr;gap:8px}.qtuile{padding:12px 8px 10px}.qicone{width:44px;height:44px;margin-bottom:8px}.qicone svg{width:24px;height:24px}.qnom{font-size:13px}.qdet{font-size:11px}}
+.banniere.multi{background:#0d4253}
+.banniere.multi .bandes{position:absolute;inset:0 0 0 30%;display:flex;gap:2px;background:var(--bronze)}
+.banniere.multi .bande{flex:1;position:relative;background:var(--img) center/cover no-repeat,#0d4253}
+.banniere.multi .bande span{position:absolute;right:16px;top:14px;font:600 11px var(--f-txt);letter-spacing:.06em;text-transform:uppercase;color:var(--ivory,#efe6d2);background:rgba(6,23,30,.72);border:1px solid rgba(217,178,95,.45);padding:3px 8px;border-radius:999px}
+.banniere.multi .voile{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(6,23,30,.97) 0%,rgba(6,23,30,.9) 30%,rgba(6,23,30,.4) 60%,rgba(6,23,30,.12) 100%)}
+.banniere.multi>h2,.banniere.multi>div:not(.bandes):not(.voile){position:relative;z-index:1}
+.banniere.multi .clou,.banniere.multi .credit{z-index:2}
+@media(max-width:820px){.banniere.multi .bandes{inset:0}.banniere.multi .voile{background:linear-gradient(180deg,rgba(6,23,30,.55),rgba(6,23,30,.94) 70%)}.banniere.multi .bande span{display:none}}
 </style>
 </head>
 <body>
@@ -289,8 +297,8 @@ th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
     Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids et icônes des sorts : Blizzard Entertainment. Infobulles : Wowhead. Emblème E original. Polices Cinzel et Inter sous licence SIL Open Font License.
   </footer>
 </div>
-<script src="donnees.js?v=mxp6hxp9"></script>
-<script src="guides.js?v=mxp6hxp9"></script>
-<script src="app.js?v=mxp6hxp9"></script>
+<script src="donnees.js?v=mxp6slgw"></script>
+<script src="guides.js?v=mxp6slgw"></script>
+<script src="app.js?v=mxp6slgw"></script>
 </body>
 </html>
