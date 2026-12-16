@@ -144,14 +144,14 @@ function ficheGuide(g,complet=true){
   </div>`;
 }
 function vueGuides(r){
-  // Seulement les boss tués pendant ce raid, dans l'ordre de la soirée.
-  const L=[...new Set(r.bosses.filter(b=>b.pulls.some(p=>p.kill)).map(b=>guideBoss(b.nom)).filter(Boolean))];
-  if(!L.length) return `<div class="adefinir">Aucun boss tué pendant ce raid : les guides s'afficheront après un kill.</div>`;
-  const faits=new Set(L.map(g=>g.id));
-  if(etat.g==null||!L[etat.g]) etat.g=0;
+  // Tous les guides du raid ; le boss tenté ce soir-là est sélectionné en premier.
+  const L=guidesRaid(r.zone);
+  if(!L.length) return `<div class="adefinir">Pas encore de guide pour ${r.zone}.</div>`;
+  const faits=new Set(r.bosses.map(b=>guideBoss(b.nom)?.id).filter(Boolean));
+  if(etat.g==null||!L[etat.g]) etat.g=Math.max(0,L.findIndex(g=>faits.has(g.id)));
   const g=L[etat.g];
   return `<div class="filtres">${L.map((x,i)=>`<button class="${i===etat.g?"on":""}" onclick="etat.g=${i};rendre()"><span class="dot" style="--c:${faits.has(x.id)?"var(--gold)":"var(--line2)"}"></span>${x.nom}</button>`).join("")}</div>
-  <div class="muted small" style="margin:-6px 0 12px">Guides des boss tués pendant ce raid. Synthèse rédigée pour la guilde à partir des guides de Method.gg.</div>
+  <div class="muted small" style="margin:-6px 0 12px">Point doré : boss tenté pendant cette soirée. Synthèse rédigée pour la guilde à partir des guides de Method.gg.</div>
   <section class="carte">${ficheGuide(g)}</section>`;
 }
 
@@ -342,7 +342,7 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
 </section>
   ${blocMecas(guideBoss(b.nom),b.pulls)}
   ${ds.length?vueMesure(agreger(ds),r.coupureWipe):""}
-  ${guideBoss(b.nom)&&b.pulls.some(p=>p.kill)?`<details class="carte fichebox"><summary><h3 style="display:inline">Fiche du boss</h3> <span class="muted small">— rôles, mécaniques, lien vers le guide complet</span></summary>${ficheGuide(guideBoss(b.nom))}</details>`:""}
+  ${guideBoss(b.nom)?`<details class="carte fichebox"><summary><h3 style="display:inline">Fiche du boss</h3> <span class="muted small">— rôles, mécaniques, lien vers le guide complet</span></summary>${ficheGuide(guideBoss(b.nom))}</details>`:""}
   <div class="muted small" style="margin:14px 0 8px">Clique sur un pull pour voir son détail.</div>
   <section class="pulls">${b.pulls.map((p,i)=>`<article class="pull clic" onclick="etat.p=${i};rendre();scrollTo({top:0,behavior:'smooth'})" style="--c:var(${p.kill?"--s-good":"--teal"})">
     <header><span class="n">PULL ${p.num}</span></header>
