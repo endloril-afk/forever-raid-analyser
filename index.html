@@ -252,6 +252,37 @@ table.cmp td:last-child{width:26%}
 .cmpbar i.nous{background:var(--teal)}.cmpbar i.top{background:var(--gold)}
 @media(max-width:820px){table.cmp{font-size:13px}table.cmp th,table.cmp td{padding:6px}table.cmp td:last-child{width:auto}}
 .clef{display:inline-block;width:14px;height:6px;border-radius:3px;margin:0 6px 1px 0;vertical-align:middle}.clef.nous{background:var(--teal)}.clef.top{background:var(--gold);margin-left:4px}
+.onglets-boss{position:sticky;top:45px;z-index:20;display:flex;gap:4px;overflow-x:auto;margin:16px 0 14px;padding:6px;background:rgba(6,23,30,.92);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px}
+.onglets-boss button{flex:none;display:inline-flex;align-items:center;gap:8px;font:600 14px var(--f-txt);color:var(--ink2);background:none;border:1px solid transparent;border-radius:8px;padding:8px 16px;cursor:pointer}
+.onglets-boss button:hover{color:var(--ink);background:rgba(217,178,95,.06)}
+.onglets-boss button.on{color:#f6dfa6;border-color:rgba(217,178,95,.55);background:rgba(217,178,95,.1)}
+.onglets-boss .nb{font-size:11.5px;font-weight:700;min-width:20px;padding:1px 6px;border-radius:999px;background:rgba(220,60,61,.18);color:#f19a9a;text-align:center}
+.morts-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}.morts-grille .carte{margin:0}.morts-grille h3.clic{cursor:pointer}
+@media(max-width:820px){.onglets-boss button{padding:7px 12px;font-size:13px}.morts-grille{grid-template-columns:1fr}}
+.frise{position:relative;z-index:1;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:end;margin-top:18px}
+.frise .tous{display:grid;place-items:center;gap:2px;height:84px;min-width:78px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(6,23,30,.55);color:var(--ink);cursor:pointer;font:600 14px var(--f-txt)}
+.frise .tous small{font-weight:400;color:var(--ink2);font-size:11.5px}
+.frise .tous.on{border-color:var(--gold);color:#f6dfa6;background:rgba(217,178,95,.12)}
+.frise .barres{display:flex;gap:6px;align-items:flex-end;height:84px;overflow-x:auto;padding:0 2px}
+.frise .barres button{flex:1 0 28px;max-width:64px;height:100%;display:grid;grid-template-rows:1fr auto;gap:4px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink2);font:600 11px var(--f-txt)}
+.frise .col{position:relative;display:flex;align-items:flex-end;border-radius:6px;background:rgba(6,23,30,.5);border:1px solid rgba(217,178,95,.18);overflow:hidden}
+.frise .col i{display:block;width:100%;background:var(--teal);opacity:.85;border-radius:5px 5px 0 0}
+.frise .kill .col i{background:var(--s-good)}
+.frise button:hover .col{border-color:rgba(217,178,95,.6)}
+.frise button.on .col{border:2px solid var(--gold);box-shadow:0 0 0 2px rgba(217,178,95,.25)}
+.frise button.on{color:#f6dfa6}
+.frise .kill .lib{color:#7fe08e}
+.frise-info{grid-column:1/-1;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.frise-info b{color:var(--ink)}
+.frise-info .nav{display:inline-flex;gap:4px;margin-left:6px}
+.frise-info .nav button{background:rgba(6,23,30,.6);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:2px 9px;cursor:pointer}
+.frise-info .nav button:disabled{opacity:.35;cursor:default}
+@media(max-width:820px){.frise .tous{height:64px;min-width:60px}.frise .barres{height:64px}}
+.compo-top{display:flex;flex-wrap:wrap;gap:10px 28px;margin:10px 0 4px}.compo-top>div{display:grid;gap:2px}.compo-top b{font-size:15px}
+.compo-liste{margin-top:8px}.compo-liste summary{cursor:pointer;color:var(--gold);font-size:13px}
+.compo-liste ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;max-width:760px}
+.compo-liste li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) 52px auto;gap:12px;align-items:center;font-size:13px;padding:5px 10px;border-radius:6px;background:rgba(6,23,30,.45)}
+@media(max-width:820px){.compo-liste li{grid-template-columns:1fr auto;}.compo-liste li span:nth-child(2){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -331,9 +362,9 @@ table.cmp td:last-child{width:26%}
     Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids, portraits des boss et icônes des sorts : Blizzard Entertainment (portraits via Warcraft Logs). Infobulles : Wowhead. Emblème E original. Polices Cinzel et Inter sous licence SIL Open Font License.
   </footer>
 </div>
-<script src="donnees.js?v=mxq67c89"></script>
-<script src="placements.js?v=mxq67c89"></script>
-<script src="guides.js?v=mxq67c89"></script>
-<script src="app.js?v=mxq67c89"></script>
+<script src="donnees.js?v=mxq6yywl"></script>
+<script src="placements.js?v=mxq6yywl"></script>
+<script src="guides.js?v=mxq6yywl"></script>
+<script src="app.js?v=mxq6yywl"></script>
 </body>
 </html>
