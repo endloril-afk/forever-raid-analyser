@@ -15,7 +15,7 @@
 window.GUIDES = [
   // ───────────────────────── Hyjal Summit (20 joueurs) ─────────────────────────
   {
-    id: "bandalar", raid: "Hyjal Summit", nom: "Bandalar", logs: ["Bandalar"],
+    id: "bandalar", raid: "Hyjal Summit", nom: "Bandalar", logs: ["Bandalar", "Bandalar, Summit Guardian"],
     duree: "3-4 min", difficulte: "2/5", compo: "2-3 tanks · 4-5 soigneurs",
     source: "https://www.method.gg/wow-forever/raids/hyjal-summit/bandalar",
     resume: "Combat sur une seule phase, aux timers réguliers. On alterne entre le boss et les vagues de tréants, et chacun doit gérer sa zone de dégâts quand il est ciblé.",
