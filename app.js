@@ -32,8 +32,8 @@ SOIREES.forEach(s=>s.raids.forEach(r=>r.bosses.forEach(b=>{
     rec=Math.min(rec,p.pv);});
 })));
 
-const etat={s:SOIREES.length-1,r:0,v:"recap",b:0,p:null,g:null,tri:"degats",m:"degats",bo:"synthese"};
-const VUES=[["recap","Récapitulatif"],["boss","Boss"],["guides","Guides"]];
+const etat={s:SOIREES.length-1,r:0,v:"raid",b:-1,ro:"synthese",p:null,g:null,tri:"degats",m:"degats",bo:"synthese"};
+const VUES=[["raid","Raid"],["guides","Guides"]];
 
 function barres(items,val,lbl,extra=()=>""){
   const max=Math.max(1,...items.map(val));
@@ -167,6 +167,12 @@ function agreger(ds){
     capacites:[...C.values()].sort((a,b)=>b.total-a.total).slice(0,10),coupsFatals:[...K.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([nom,n])=>({nom,n}))};
 }
 
+function selecteur(r){
+  return `<div class="filtres selecteur"><button class="${etat.b<0?'on':''}" onclick="etat.b=-1;etat.p=null;rendre()"><span class="dot" style="--c:var(--gold)"></span>Raid complet</button><span class="sep"></span>${r.bosses.map((x,i)=>`<button class="${i===etat.b?'on':''}" onclick="etat.b=${i};etat.p=null;rendre()">${portrait(guideBoss(x.nom),"portrait mini")}<span class="dot" style="--c:var(${x.tue?'--s-good':'--s-warn'})"></span>${x.nom}</button>`).join("")}</div>`;
+}
+const barreOnglets=(cle,liste,S)=>{const O=liste.filter(([k])=>S[k]);if(!S[etat[cle]]) etat[cle]=O[0][0];
+  return `<nav class="onglets-boss" role="tablist">${O.map(([k,l])=>`<button role="tab" class="${etat[cle]===k?"on":""}" onclick="etat.${cle}='${k}';rendre()">${l}${S.n&&S.n[k]!=null?`<span class="nb">${S.n[k]}</span>`:""}</button>`).join("")}</nav>${S[etat[cle]]}`;};
+const ONGLETS_RAID=[["synthese","Synthèse"],["joueurs","Joueurs"],["morts","Morts"]];
 function vueRecap(r,s){
   const R=r.recap, T=R.tempsCombat, pulls=r.bosses.reduce((a,b)=>a+b.pulls.length,0), kills=r.bosses.filter(b=>b.tue).length;
   const J=R.joueurs, tanks=J.filter(j=>j.role==="Tank"), heals=J.filter(j=>j.role==="Soins"), dps=J.filter(j=>j.role==="DPS");
@@ -180,31 +186,36 @@ function vueRecap(r,s){
     :`<section class="banniere${banniere(imageRaid(Z[0]))}">${CLOUS}${CREDIT(imageRaid(Z[0]))}
     <h2>${Z[0]} <span`;})()} class="diff"><i></i>${r.diff.toUpperCase()}</span></h2>
     <div class="muted" style="position:relative;margin-top:4px">${dateFr(s.date)} · ${J.length} joueurs · ${pulls} pulls sur ${r.bosses.length} boss</div>
-    <div class="bossrow">${r.bosses.map(b=>`<span class="chip" style="${b.tue?"border-color:var(--s-good)":""}"><span class="dot" style="--c:var(${b.tue?"--s-good":"--s-warn"})"></span>${b.nom} · ${b.tue?"tué":fr(b.best)+" %"} <span class="muted">(${b.pulls.length})</span></span>`).join("")}</div>
+    <div class="bossrow">${r.bosses.map((b,i)=>`<button class="chip clic" onclick="etat.b=${i};etat.p=null;rendre()" style="${b.tue?"border-color:var(--s-good)":""}"><span class="dot" style="--c:var(${b.tue?"--s-good":"--s-warn"})"></span>${b.nom} · ${b.tue?"tué":fr(b.best)+" %"} <span class="muted">(${b.pulls.length})</span></button>`).join("")}</div>
   </section>
-
-  <div class="kpis six">
+  ${barreOnglets("ro",ONGLETS_RAID,{
+  n:{morts:R.morts},
+  synthese:`  <div class="kpis six">
     <div class="kpi"><span>Temps de combat (boss)</span><b>${hmin(T)}</b><small>${pulls} pulls · ${kills} boss tué${kills>1?"s":""}</small></div>
-    <div class="kpi clic${etat.m==="degats"?" on":""}" onclick="etat.m='degats';rendre()"><span>Dégâts infligés</span><b>${big(R.degats)}</b><div class="sous"><span><b>${big(R.degats/T)}</b> DPS raid</span></div></div>
-    <div class="kpi clic${etat.m==="soins"?" on":""}" onclick="etat.m='soins';rendre()"><span>Soins prodigués</span><b>${big(R.soins)}</b><div class="sous"><span><b>${big(R.soins/T)}</b> HPS raid</span><span><b>${fr(100*R.surSoins/(R.soins+R.surSoins),0)} %</b> de sur-soins</span></div></div>
-    <div class="kpi clic${etat.m==="subis"?" on":""}" onclick="etat.m='subis';rendre()"><span>Dégâts subis</span><b>${big(R.subis)}</b><div class="sous"><span><b>${big(R.subis/T)}</b> par seconde</span></div></div>
-    <div class="kpi clic${etat.m==="morts"?" on":""}" onclick="etat.m='morts';rendre()"><span>Morts</span><b>${R.morts}</b><div class="sous"><span><b>${fr(R.morts/pulls,1)}</b> par pull</span>${r.coupureWipe?`<span>wipe : ${r.coupureWipe} premières morts</span>`:""}</div></div>
+    <div class="kpi clic${etat.m==="degats"?" on":""}" onclick="etat.ro='joueurs';etat.m='degats';rendre()"><span>Dégâts infligés</span><b>${big(R.degats)}</b><div class="sous"><span><b>${big(R.degats/T)}</b> DPS raid</span></div></div>
+    <div class="kpi clic${etat.m==="soins"?" on":""}" onclick="etat.ro='joueurs';etat.m='soins';rendre()"><span>Soins prodigués</span><b>${big(R.soins)}</b><div class="sous"><span><b>${big(R.soins/T)}</b> HPS raid</span><span><b>${fr(100*R.surSoins/(R.soins+R.surSoins),0)} %</b> de sur-soins</span></div></div>
+    <div class="kpi clic${etat.m==="subis"?" on":""}" onclick="etat.ro='joueurs';etat.m='subis';rendre()"><span>Dégâts subis</span><b>${big(R.subis)}</b><div class="sous"><span><b>${big(R.subis/T)}</b> par seconde</span></div></div>
+    <div class="kpi clic${etat.m==="morts"?" on":""}" onclick="etat.ro='morts';etat.m='morts';rendre()"><span>Morts</span><b>${R.morts}</b><div class="sous"><span><b>${fr(R.morts/pulls,1)}</b> par pull</span>${r.coupureWipe?`<span>wipe : ${r.coupureWipe} premières morts</span>`:""}</div></div>
     <div class="kpi"><span>Composition</span><b>${tanks.length} · ${heals.length} · ${dps.length}</b><small>tanks · soigneurs · DPS</small></div>
   </div>
 
+
+  <section class="cartes-boss">${r.bosses.map((b,i)=>{const m=b.pulls.reduce((s,p)=>s+(p.morts||0),0);return `<article class="carte-boss clic" onclick="etat.b=${i};etat.p=null;rendre()">${portrait(guideBoss(b.nom))}<div><b>${b.nom}</b><span class="muted small">${b.pulls.length} pull${b.pulls.length>1?"s":""} · ${m} mort${m>1?"s":""}</span></div><span class="res ${b.tue?"kill":""}">${b.tue?"Tué":fr(b.best)+" %"}</span></article>`;}).join("")}</section>
   <section class="carte compo">
     ${[["Tanks",tanks],["Soigneurs",heals],["DPS",dps]].map(([t,l])=>`<div><h4>${t} (${l.length})</h4><div class="liste">${l.map(j=>`<span class="chip">${nom(j)}</span>`).join("")}</div></div>`).join("")}
   </section>
 
-  ${vueMesure(r.recap,r.coupureWipe)}
-
+`,
+  joueurs:`${vueMesure(r.recap,r.coupureWipe)}
   <section class="carte"><h3>Tableau complet</h3><div class="muted small">Tous les combats de boss de la soirée · clique sur une colonne pour trier</div>
     <div class="tw"><table><thead><tr>${cols.map(([k,l])=>`<th class="${k==="nom"||k==="role"?"":"n"}" onclick="etat.tri='${k}';rendre()">${l}${tri===k?" ▾":""}</th>`).join("")}</tr></thead>
     <tbody>${lignes.map(j=>`<tr><td><span class="lbl" style="display:inline-flex;gap:8px;align-items:center">${nom(j)}</span></td><td><span class="role">${j.role}</span></td>
       <td class="n">${big(j.degats)}</td><td class="n">${big(j.degats/T)}</td><td class="n">${big(j.soins)}</td><td class="n">${big(j.soins/T)}</td><td class="n">${big(j.subis)}</td><td class="n">${j.morts}</td></tr>`).join("")}</tbody></table></div>
-  </section>`;
+  </section>`,
+  morts:`<div class="morts-grille">${r.bosses.map((b,i)=>{const cf={};b.pulls.forEach(p=>(p.detail?.coupsFatals||[]).forEach(c=>cf[c.nom]=(cf[c.nom]||0)+c.n));const L=Object.entries(cf).sort((x,y)=>y[1]-x[1]);const tot=L.reduce((s,x)=>s+x[1],0);
+    return `<section class="carte"><h3 class="clic" onclick="etat.b=${i};etat.bo='morts';etat.p=null;rendre()">${b.nom} <span class="muted small">· ${tot} mort${tot>1?"s":""} comptée${tot>1?"s":""}</span></h3>${L.length?`<ul class="coups">${L.slice(0,8).map(([n,k])=>`<li>${nomSort(n)} ${tagMeca(n)}<b>${k}</b></li>`).join("")}</ul>`:`<div class="muted small">Aucune mort.</div>`}</section>`;}).join("")}</div>`
+  })}`;
 }
-
 
 // ── Comparaison avec la moyenne des 10 meilleurs kills (une guilde = un kill) ──
 // Les écarts se lisent « par minute » : un essai plus court qu'un kill reste comparable.
@@ -282,7 +293,6 @@ function vueBoss(r,s){
     g+=`<rect class="hit" style="cursor:pointer" onclick="etat.p=${i};rendre()" x="${L+i*slot}" y="${T}" width="${slot}" height="${ih}" fill="transparent" data-tip="<b>Pull ${p.num}</b><br>${p.kill?"Kill":fr(p.pv)+" % restants"} · ${mmss(p.d)}"/>`});
   g+="</svg>";
   return `
-  <div class="filtres">${r.bosses.map((x,i)=>`<button class="${i===etat.b?'on':''}" onclick="etat.b=${i};etat.p=null;rendre()"><span class="dot" style="--c:var(${x.tue?'--s-good':'--s-warn'})"></span>${x.nom}</button>`).join("")}</div>
   ${(()=>{const z=zoneBoss(b.nom,r),img=imageRaid(z,r.bosses.filter((x,i)=>i<etat.b&&zoneBoss(x.nom,r)===z).length);return `<section class="banniere${banniere(img)}">${CLOUS}${CREDIT(img)}`;})()}
     ${portrait(guideBoss(b.nom),"portrait grand")}<h2>${b.nom} <span class="diff"><i></i>${b.difficulte.toUpperCase()}</span>${b.tue?`<span class="chip" style="border-color:var(--s-good);font-family:var(--f-txt)"><span class="dot" style="--c:var(--s-good)"></span>Tué</span>`:""}</h2>
     <div class="muted" style="position:relative;margin-top:4px">${zoneBoss(b.nom,r)} · ${dateFr(s.date)}</div>
@@ -434,11 +444,13 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
 function rendre(){
   if(!SOIREES.length){document.getElementById("vue").innerHTML='<div class="adefinir">Aucune soirée analysée pour l\'instant.</div>';return;}
   const s=SOIREES[etat.s], r=s.raids[etat.r];
-  document.getElementById("soirees").innerHTML=SOIREES.map((x,i)=>`<button class="chip" style="cursor:pointer;${i===etat.s?'border-color:var(--gold);color:#f6dfa6':''}" onclick="etat.s=${i};etat.r=0;etat.b=0;etat.p=null;etat.g=null;rendre()">${dateFr(x.date)}</button>`).join("");
-  document.getElementById("raids").innerHTML=s.raids.map((x,i)=>`<button class="${i===etat.r?'on':''}" onclick="etat.r=${i};etat.b=0;etat.p=null;etat.g=null;rendre()"><span class="dot" style="--c:var(--gold)"></span>${x.zone}</button>`).join("");
+  document.getElementById("soirees").innerHTML=SOIREES.map((x,i)=>`<button class="chip" style="cursor:pointer;${i===etat.s?'border-color:var(--gold);color:#f6dfa6':''}" onclick="etat.s=${i};etat.r=0;etat.b=-1;etat.p=null;etat.g=null;rendre()">${dateFr(x.date)}</button>`).join("");
+  document.getElementById("raids").innerHTML=s.raids.map((x,i)=>`<button class="${i===etat.r?'on':''}" onclick="etat.r=${i};etat.b=-1;etat.p=null;etat.g=null;rendre()"><span class="dot" style="--c:var(--gold)"></span>${x.zone}</button>`).join("");
   document.getElementById("vues").innerHTML=VUES.map(([k,l])=>`<button class="${etat.v===k?'on':''}" onclick="etat.v='${k}';rendre()">${l}</button>`).join("");
   const v=document.getElementById("vue");
-  v.innerHTML=etat.v==="recap"?vueRecap(r,s):etat.v==="boss"?vueBoss(r,s):etat.v==="guides"?vueGuides(r):`<div class="adefinir">Onglet « ${VUES.find(x=>x[0]===etat.v)[1]} » : contenu à définir.</div>`;
+  if(etat.v==="recap"||etat.v==="boss") etat.v="raid";
+  if(etat.b>=r.bosses.length) etat.b=-1;
+  v.innerHTML=etat.v==="raid"?selecteur(r)+(etat.b<0?vueRecap(r,s):vueBoss(r,s)):etat.v==="guides"?vueGuides(r):`<div class="adefinir">Onglet « ${VUES.find(x=>x[0]===etat.v)[1]} » : contenu à définir.</div>`;
   const ch=v.querySelector(".chart");
   if(ch){const tip=ch.querySelector(".tip");ch.querySelectorAll(".hit").forEach(h=>{h.onmouseenter=()=>{tip.innerHTML=h.dataset.tip;tip.style.opacity=1};
     h.onmousemove=e=>{const bb=ch.getBoundingClientRect();tip.style.left=(e.clientX-bb.left)+"px";tip.style.top=(e.clientY-bb.top-10)+"px"};h.onmouseleave=()=>tip.style.opacity=0});}
