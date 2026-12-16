@@ -113,13 +113,13 @@ window.PLACEMENTS = {
     ] }
   ],
   "anara-chillwind": [
-    { titre: "Phase arcane", salle: "rond", notes: "Après chaque Starfall, tout le raid tourne dans le sens horaire. Les marques se font dissiper vers le pont, à l'écart.", el: [
+    { titre: "Phase arcane", salle: "rond", notes: "Après chaque Starfall, tout le raid se décale ensemble dans un sens annoncé avant le pull (les guides varient : horaire ou antihoraire). Les marques se font dissiper au bord, à l'écart.", el: [
       { t: "rect", x: 40, y: 60, w: 20, h: 8, c: "mur", l: "Pont" },
       { t: "boss", x: 50, y: 22, l: "Anara" }, { t: "p", r: "T", pts: [[50, 15], [58, 16]] },
       { t: "p", r: "M", pts: [[44, 29], [56, 29]] },
       { t: "p", r: "D", pts: [[30, 40], [40, 44], [60, 44], [70, 40]] }, { t: "p", r: "H", pts: [[36, 50], [64, 50]] },
       { t: "zone", x: 22, y: 30, r: 7, c: "danger", l: "Starfall" },
-      { t: "fleche", x1: 74, y1: 34, x2: 76, y2: 48, c: "sur", l: "sens horaire" },
+      { t: "fleche", x1: 74, y1: 34, x2: 76, y2: 48, c: "sur", l: "sens annoncé" },
       { t: "p", r: "D", pts: [[50, 56]] }, { t: "fleche", x1: 50, y1: 47, x2: 50, y2: 54, l: "Marque" }
     ] },
     { titre: "Phase ombre (~50 %)", salle: "rond", notes: "Singularity attire vers une masse d'ombre : rester loin d'Anara pendant la canalisation.", el: [

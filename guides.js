@@ -359,87 +359,284 @@ window.GUIDES = [
   }
 ];
 
-// ── Mécaniques suivies dans les rapports (en plus de celles déclarées dans la fiche) ──
-// regle : evitable (toute personne touchée), hors_tank (un non-tank touché), anormal (plus du double de la normale du pull).
+// ── Mécaniques suivies dans les rapports, et compléments des fiches ──
+// Règles :
+//   evitable  : toute personne touchée est en erreur
+//   hors_tank : un non-tank touché est en erreur (frontal, frappe de tank)
+//   anormal   : en erreur si on en prend plus de « facteur » fois la normale du pull (trop près des autres, dissipé trop tard…)
+//   volume    : dégâts que tout le raid encaisse ; pas d'erreur individuelle, comparés au top 10 par minute
 // alias : autres noms possibles de la capacité dans les logs.
+// Fiches recoupées avec Method.gg, Conquest Capped, Warcraft Tavern et Icy Veins (décembre 2026), reformulées pour la guilde.
 (function () {
   const A = {
     "bandalar": [
-      { capacite: "Wild Slash", regle: "hors_tank", titre: "Wild Slash sur un non-tank", conseil: "Le frontal ne doit toucher que le tank : rester derrière le boss, le tank le garde dos au raid." },
-      { capacite: "Heaven's Wrath", regle: "anormal", facteur: 2, titre: "Heaven's Wrath : trop près des autres", conseil: "Ciblé ou voisin d'un ciblé : s'écarter de 10 m. Sont listés ceux qui en ont pris plus du double de la normale du pull." }
+      { capacite: "Wild Slash", regle: "hors_tank", titre: "Wild Slash sur un non-tank", conseil: "Le frontal (15 m) ne doit toucher que le tank : rester derrière Bandalar, le tank le garde dos au raid." },
+      { capacite: "Heaven's Wrath", regle: "anormal", facteur: 2, titre: "Heaven's Wrath : trop près des autres", conseil: "Les trois marqués sortent du groupe et s'écartent aussi entre eux : deux éclairs qui se chevauchent tuent." },
+      { capacite: "Thorns Aura", regle: "volume", titre: "Thorns Aura (dégâts renvoyés)", conseil: "Bandalar renvoie une partie des coups au corps à corps : soins réguliers sur la mêlée et le tank." },
+      { capacite: "Entangling Roots", regle: "anormal", facteur: 2, titre: "Entangling Roots dissipées trop tard", conseil: "Dissiper les cinq racines tout de suite : elles infligent des dégâts tant qu'elles restent." }
+    ],
+    "old-gloomlurker": [
+      { capacite: "Gruesome Wail", regle: "anormal", facteur: 2.5, titre: "Gruesome Wail : distance trop près", conseil: "Le cri touche tout le monde à moins de 30 m : distance et soigneurs restent au-delà, seule la mêlée l'encaisse." },
+      { capacite: "Mournful Blow", regle: "hors_tank", titre: "Mournful Blow sur un non-tank", conseil: "Coup de tank avec recul : personne d'autre devant le boss." },
+      { capacite: "Writhing Agony", regle: "volume", titre: "Writhing Agony (horreurs laissées en vie)", conseil: "Chaque seconde d'horreur en vie coûte des dégâts à tout le raid : la trouver et la tuer en priorité." }
     ],
     "sylvestris-dusksong": [
-      { capacite: "Rain of Arrows", regle: "evitable", titre: "Restés sous Rain of Arrows", conseil: "La zone dure 20 s : en sortir tout de suite." },
-      { capacite: "Ruination", regle: "evitable", titre: "Ruination non dissipée", conseil: "La malédiction explose au bout de 10 s : chaque joueur touché est une dissipation manquée." },
-      { capacite: "Charged Shot", regle: "hors_tank", titre: "Charged Shot sur un non-tank", conseil: "Provocation pendant l'incantation, pas après : sinon le tir part sur quelqu'un d'autre." },
-      { capacite: "Ricochet", regle: "anormal", facteur: 2, titre: "Ricochet : trop groupés", conseil: "Le tir rebondit de joueur en joueur : rester à 11 m des autres." },
+      { capacite: "Rain of Arrows", regle: "evitable", titre: "Restés sous Rain of Arrows", conseil: "La zone tombe sur un joueur : en sortir aussitôt." },
+      { capacite: "Ruination", regle: "volume", titre: "Ruination", conseil: "Dégâts du Stormwraith : en retirer le plus possible (dissipation) et soigner le reste." },
+      { capacite: "Lightning Aura", regle: "anormal", facteur: 2, titre: "Trop longtemps dans Lightning Aura", conseil: "L'aura du Stormwraith touche à 10 m : seule la mêlée qui le frappe y reste." },
+      { capacite: "Charged Shot", regle: "hors_tank", titre: "Charged Shot sur un non-tank", conseil: "Provocation pendant l'incantation, pas après, sinon le tir part sur quelqu'un d'autre." },
+      { capacite: "Ricochet", regle: "anormal", facteur: 2, titre: "Ricochet : trop groupés", conseil: "La flèche rebondit sur jusqu'à 20 joueurs : distance écartée pour couper les rebonds." },
       { capacite: "Storm Leap", regle: "anormal", facteur: 2, titre: "Storm Leap : trop groupés", conseil: "Rester écartés de 10 m pour ne pas prendre les sauts des autres." }
     ],
     "ancient-of-decay": [
-      { capacite: "Spore Explosion", alias: ["Putrefaction"], regle: "evitable", titre: "Touchés par les champignons", conseil: "Pendant Putrefaction, se déplacer en groupe, peu et dans le même sens, sans marcher sur les champignons." },
-      { capacite: "Mycosis", regle: "anormal", facteur: 2, titre: "Mycosis gardé trop longtemps", conseil: "Aller vite sur la zone prévue pour être dissipé. Sont listés ceux qui en ont pris plus du double de la normale." },
-      { capacite: "Rotting Breath", regle: "hors_tank", titre: "Rotting Breath sur un non-tank", conseil: "Le boss doit rester tourné dos au raid." }
+      { capacite: "Spore Explosion", alias: ["Putrefaction"], regle: "evitable", titre: "Touchés par les champignons", conseil: "S'éloigner d'un champignon qui commence son incantation ; pendant Putrefaction, bouger tous ensemble vers une zone propre." },
+      { capacite: "Mycosis", regle: "anormal", facteur: 2, titre: "Mycosis gardé trop longtemps", conseil: "Sortir du raid vers le bord prévu, puis se faire dissiper vite. Sont listés ceux qui en ont pris plus du double de la normale." },
+      { capacite: "Rotting Breath", regle: "hors_tank", titre: "Rotting Breath sur un non-tank", conseil: "Le souffle réduit les soins reçus de 25 % : personne devant le boss." },
+      { capacite: "Putrid Strike", regle: "hors_tank", titre: "Putrid Strike sur un non-tank", conseil: "Frappe de tank : un autre joueur touché signale une perte d'aggro." },
+      { capacite: "Breath of Decay", regle: "hors_tank", titre: "Breath of Decay sur un non-tank", conseil: "Frontal de tank ; le tank touché passe la main à l'autre." }
     ],
     "time-lost-battalion": [
-      { capacite: "Fel Fire", regle: "evitable", titre: "Debout dans le feu (Fel Fire)", conseil: "Sortir des flammes laissées par Chaos Brand." },
-      { capacite: "Boulder Toss", regle: "evitable", titre: "Touchés par Boulder Toss", conseil: "Ne jamais rester dans l'axe de Basaltus." },
-      { capacite: "Chaotic Attack", regle: "anormal", facteur: 2, titre: "Chaotic Attack : trop groupés", conseil: "Pendant Metamorphosis, rester écartés de 10 m." },
-      { capacite: "Fel Kindling", regle: "anormal", facteur: 2, titre: "Fel Kindling dissipé trop tard", conseil: "Dissiper les 4 joueurs tout de suite, et s'en écarter en attendant." },
-      { capacite: "Arcane Bloom", regle: "anormal", facteur: 2, titre: "Arcane Bloom dans le raid", conseil: "Sortir du raid avant la dissipation." }
+      { capacite: "Fel Fire", regle: "evitable", titre: "Debout dans le feu (Fel Fire)", conseil: "Le porteur de Chaos Brand s'écarte sur le côté ; le tank sort le boss des flammes." },
+      { capacite: "Boulder Toss", regle: "evitable", titre: "Touchés par Boulder Toss", conseil: "Ne jamais rester dans l'axe de Basaltus ; s'écarter dès l'incantation." },
+      { capacite: "Chaotic Attack", regle: "anormal", facteur: 2, titre: "Chaotic Attack : trop groupés", conseil: "Pendant Metamorphosis, garder 10 m entre chaque joueur." },
+      { capacite: "Fel Kindling", regle: "anormal", facteur: 2, titre: "Fel Kindling dissipé trop tard", conseil: "Dissiper vite ; en attendant, s'écarter des autres (le feu brûle aussi les voisins)." },
+      { capacite: "Arcane Bloom", regle: "anormal", facteur: 2, titre: "Arcane Bloom dans le raid", conseil: "Sortir du raid avant la dissipation." },
+      { capacite: "Curse of the Mountain", regle: "anormal", facteur: 2, titre: "Curse of the Mountain gardée", conseil: "Malédiction à retirer vite (mages, druides), surtout sur un joueur enraciné dans l'axe d'un rocher." },
+      { capacite: "Avalanche Wave", regle: "volume", titre: "Avalanche Wave", conseil: "Inévitable : remonter tout le raid après la retombée." }
+    ],
+    "gharalis-the-abyssal": [
+      { capacite: "Rotting Spit", regle: "evitable", titre: "Touchés par Rotting Spit", conseil: "S'écarter avant l'impact et ne pas rester dans les flaques d'acide, qui restent au sol." },
+      { capacite: "Vicious Bite", regle: "hors_tank", titre: "Vicious Bite sur un non-tank", conseil: "La morsure est pour les tanks : changement de tank à chaque morsure." },
+      { capacite: "Boiling Water", regle: "evitable", titre: "Restés dans l'eau bouillante", conseil: "L'eau sert seulement à retirer Reeking Miasma : y entrer quand elle est claire et ressortir aussitôt." },
+      { capacite: "Reeking Miasma", regle: "anormal", facteur: 2, titre: "Reeking Miasma gardé trop longtemps", conseil: "Courir dans l'eau (claire) dès qu'on l'a, et s'écarter des autres en attendant. Il ne se dissipe pas." },
+      { capacite: "Boiling Scream", regle: "volume", titre: "Boiling Scream", conseil: "Inévitable : un temps de recharge de soins par cri." }
     ],
     "kathris-the-haunted": [
-      { capacite: "Shriek", regle: "evitable", titre: "Touchés par Shriek (non interrompu)", conseil: "Shriek doit être interrompu : s'il touche le raid, c'est une interruption manquée." },
-      { capacite: "Tortured Mind", regle: "anormal", facteur: 2, titre: "Tortured Mind dissipé trop tard", conseil: "Décurser en priorité : au bout de 12 s, c'est le contrôle mental." },
-      { capacite: "Shrouding Bolt", regle: "hors_tank", titre: "Shrouding Bolt sur un non-tank", conseil: "Le coup est pour le tank : un autre joueur touché signale une perte d'aggro." }
+      { capacite: "Shriek", regle: "evitable", titre: "Touchés par Shriek (non interrompu)", conseil: "Shriek doit être interrompu à chaque fois : s'il touche le raid, c'est une interruption manquée." },
+      { capacite: "Tortured Mind", regle: "anormal", facteur: 2, titre: "Tortured Mind retiré trop tard", conseil: "Décurser en priorité : au bout de 12 s, c'est le contrôle mental." },
+      { capacite: "Shrouding Bolt", regle: "hors_tank", titre: "Shrouding Bolt sur un non-tank", conseil: "Le trait est pour le tank (changement à chaque trait) : un autre joueur touché signale une perte d'aggro." },
+      { capacite: "Malady", regle: "volume", titre: "Malady (âmes arrivées jusqu'à Kathris)", conseil: "Chaque âme qui atteint Kathris ajoute une charge de Malady à tout le raid : tuer ou étourdir les âmes avant." },
+      { capacite: "Haunt", regle: "volume", titre: "Haunt", conseil: "Inévitable : soigner à travers, surtout s'il tombe avec Malady." },
+      { capacite: "Fractured Soul", regle: "volume", titre: "Fractured Soul (Soul Rip)", conseil: "Dégâts quand l'âme se détache : courir tous du même côté pour que les âmes apparaissent groupées." },
+      { capacite: "Shadow Vent", regle: "volume", titre: "Shadow Vent", conseil: "Dégâts d'ombre de Kathris : soigner à travers." }
     ],
     "anara-chillwind": [
-      { capacite: "Starfall", regle: "evitable", titre: "Touchés par Starfall", conseil: "Bouger avec le raid dès la fin de l'incantation." },
+      { capacite: "Starfall", regle: "evitable", titre: "Touchés par Starfall", conseil: "Écartés de 3 m, et tout le raid se décale ensemble à la fin de l'incantation." },
       { capacite: "Collapsing Star", regle: "evitable", titre: "Debout dans une Collapsing Star", conseil: "Ne pas rester dans les zones laissées par les marques dissipées." },
-      { capacite: "Singularity", regle: "evitable", titre: "Pris dans Singularity", conseil: "Rester loin d'Anara pendant la canalisation." },
-      { capacite: "Lunar Fire", alias: ["Umbral Fire"], regle: "hors_tank", titre: "Lunar / Umbral Fire dissipé près du raid", conseil: "Le tank marqué part de l'autre côté avant d'être dissipé." },
-      { capacite: "Lunar Mark", alias: ["Umbral Mark"], regle: "anormal", facteur: 2, titre: "Marque gardée trop longtemps", conseil: "Aller vite à la zone prévue pour être dissipé." }
+      { capacite: "Umbral Collapse", alias: ["Umbral Void"], regle: "evitable", titre: "Pris par un Umbral Void", conseil: "Dissiper les Umbral Mark à 20 m des autres, et ne jamais repasser par un vide." },
+      { capacite: "Singularity", alias: ["Gravity Well"], regle: "evitable", titre: "Pris dans Singularity", conseil: "Courir loin d'Anara dès le début de l'incantation." },
+      { capacite: "Lunar Expulsion", alias: ["Umbral Expulsion"], regle: "hors_tank", titre: "Explosion de Lunar / Umbral Fire dans le raid", conseil: "À la fin de Lunar / Umbral Fire, explosion à 20 m : le tank marqué s'éloigne avant ; l'autre tank provoque." },
+      { capacite: "Lunar Mark", alias: ["Umbral Mark"], regle: "anormal", facteur: 2, titre: "Marque gardée trop longtemps", conseil: "Aller vite au bord prévu pour être dissipé." },
+      { capacite: "Lunar Cascade", regle: "volume", titre: "Lunar Cascade", conseil: "Inévitable : raid au maximum avant, et se placer pour que le recul ne pousse pas dans une étoile." }
     ],
     "elder-minderel": [
-      { capacite: "Cyclone", regle: "evitable", titre: "Pris dans Cyclone", conseil: "Se placer d'avance et éviter l'aller comme le retour." },
+      { capacite: "Cyclonic Winds", alias: ["Cyclone"], regle: "evitable", titre: "Pris dans Cyclone", conseil: "Se placer d'avance hors de la ligne ; le cyclone fait l'aller et le retour." },
       { capacite: "Lucent Beam", regle: "evitable", titre: "Debout dans Lucent Beam", conseil: "Sortir des rayons des chasseresses." },
-      { capacite: "Lunar Rage", regle: "evitable", titre: "Restés près de Lunar Rage", conseil: "S'éloigner de la chasseresse et changer de cible pendant 15 s." },
-      { capacite: "Enfeeble", regle: "evitable", titre: "Enfeeble non dissipé", conseil: "La malédiction explose au bout de 10 s : chaque joueur touché est une dissipation manquée." },
-      { capacite: "Bloom", alias: ["Wither"], regle: "anormal", facteur: 2, titre: "Bloom / Wither dissipés trop tard", conseil: "Poisons et maladies à retirer vite." }
+      { capacite: "Lunar Rage", regle: "evitable", titre: "Restés près de Lunar Rage", conseil: "La mêlée quitte la chasseresse pendant sa canalisation." },
+      { capacite: "Enfeeble", regle: "evitable", titre: "Enfeeble non retiré", conseil: "La malédiction explose au bout de 10 s : chaque joueur touché est un décurse manqué." },
+      { capacite: "Bloom", alias: ["Wither"], regle: "anormal", facteur: 2, titre: "Bloom / Wither retirés trop tard", conseil: "Poison et maladie à retirer vite, en priorité sur les tanks." },
+      { capacite: "Moonfire", regle: "volume", titre: "Moonfire", conseil: "Dégâts répartis sur le raid : remonter tout le monde avant chaque Cyclone." }
     ],
     "tracker-stillwind": [
-      { capacite: "Multi-Shot", regle: "evitable", titre: "Touchés par Multi-Shot", conseil: "Sortir du cône dès l'incantation." },
-      { capacite: "Freezing Arrow", regle: "evitable", titre: "Pièges déclenchés", conseil: "Éviter les pièges (sauf le tank libre, à la demande)." },
-      { capacite: "Burning Blade", regle: "hors_tank", titre: "Burning Blade sur un non-tank", conseil: "Ne pas rester devant le boss." }
+      { capacite: "Multi-Shot", regle: "evitable", titre: "Touchés par Multi-Shot", conseil: "Rester près du boss : le cône est étroit de près, on en sort en quelques pas." },
+      { capacite: "Freezing Trap", alias: ["Freezing Arrow"], regle: "evitable", titre: "Pièges déclenchés", conseil: "S'éloigner avant que le piège s'arme (3 s) et annoncer chaque nouveau piège." },
+      { capacite: "Burning Blade", alias: ["Chilling Blade"], regle: "hors_tank", titre: "Burning / Chilling Blade sur un non-tank", conseil: "Lames de tank (feu puis givre) : ne pas rester devant le boss." },
+      { capacite: "Pierce Armor", regle: "hors_tank", titre: "Pierce Armor sur un non-tank", conseil: "Coup de tank qui réduit l'armure : changement de tank à chaque coup." },
+      { capacite: "Serrated Barb", regle: "volume", titre: "Serrated Barb", conseil: "Gros coup puis saignement sur un joueur au hasard : soins ciblés." },
+      { capacite: "Biting Chill", regle: "volume", titre: "Biting Chill", conseil: "Froid léger sur tout le raid : soigner à travers." }
     ],
     "well-of-sorrow": [
-      { capacite: "Violent Swell", regle: "evitable", titre: "Violent Swell : personne au corps à corps", conseil: "Il suffit d'un joueur au corps à corps du boss en permanence pour ne jamais le déclencher." }
+      { capacite: "Violent Swell", regle: "evitable", titre: "Violent Swell : personne au corps à corps", conseil: "Il suffit d'un joueur au corps à corps en permanence (le tank ne quitte jamais le boss) pour ne jamais le déclencher." },
+      { capacite: "Power Overwhelming", regle: "volume", titre: "Power Overwhelming (charges trop hautes)", conseil: "Les impulsions touchent tout le monde à 8 m : rester isolé, et vider ses charges dans une flaque verte quand les soins ne suivent plus." },
+      { capacite: "Hydraulic Press", regle: "hors_tank", titre: "Hydraulic Press sur un non-tank", conseil: "Le coup est pour le tank : un autre joueur touché signale une perte d'aggro." },
+      { capacite: "Merciless Flood", regle: "volume", titre: "Merciless Flood", conseil: "Inévitable : remonter le raid avant la suivante ; la résistance au givre aide." }
     ],
     "amethrax": [
-      { capacite: "Crystal Breaker", regle: "hors_tank", titre: "Crystal Breaker sur un non-tank", conseil: "Rester derrière le boss ; l'autre tank provoque tout de suite après chaque coup." },
-      { capacite: "Unstable Amethyst", regle: "evitable", titre: "Restés près d'un Unstable Amethyst", conseil: "S'éloigner des gros cristaux dès leur apparition." }
+      { capacite: "Crystal Breaker", regle: "hors_tank", titre: "Crystal Breaker sur un non-tank", conseil: "Rester derrière ou sur le côté ; seul le tank actif, dos au mur, est devant." },
+      { capacite: "Unstable Amethyst", regle: "evitable", titre: "Restés près d'un Unstable Amethyst", conseil: "S'éloigner du gros cristal dès son apparition et ne jamais combattre à côté." },
+      { capacite: "Geode Pulse", regle: "volume", titre: "Geode Pulse", conseil: "Inévitable (deux par cycle) : soins de groupe, raid au maximum avant la deuxième." }
     ],
     "chillhowl": [
-      { capacite: "Furious Smash", regle: "evitable", titre: "Touchés par Furious Smash", conseil: "Être à plus de 20 m du boss à la fin de Frigid Squall." },
-      { capacite: "Snowlder Toss", regle: "evitable", titre: "Touchés par Snowlder Toss", conseil: "S'écarter de 5 m avant l'impact de la boule de neige." },
-      { capacite: "Stalagmite Upheaval", regle: "anormal", facteur: 2, titre: "Stalagmite Upheaval : trop groupés", conseil: "Rester écartés de 5 m en permanence." }
+      { capacite: "Furious Smash", regle: "evitable", titre: "Touchés par Furious Smash", conseil: "Être à plus de 20 m du boss quand il retombe à la fin de Frigid Squall." },
+      { capacite: "Snowlder Toss", regle: "evitable", titre: "Touchés par Snowlder Toss", conseil: "Sortir de l'ombre au sol avant l'impact de la boule de neige." },
+      { capacite: "Snowdrift", regle: "evitable", titre: "Debout dans Snowdrift", conseil: "Ne jamais combattre sur la neige laissée par le saut : le tank sort le boss tout de suite." },
+      { capacite: "Blizzard", regle: "anormal", facteur: 2, titre: "Restés dans le Blizzard (Frigid Squall)", conseil: "Pendant les 10 s de Frigid Squall, tout le monde court loin du boss, tanks compris." },
+      { capacite: "Stalagmite Upheaval", regle: "anormal", facteur: 2, titre: "Stalagmite Upheaval : trop groupés", conseil: "Distance écartée de 8 m : une stalagmite ne doit toucher qu'un joueur." },
+      { capacite: "Rime Slam", regle: "hors_tank", titre: "Rime Slam sur un non-tank", conseil: "Coup de tank ; changement de tank vers 8 à 10 charges de Bitter Cold." }
     ],
     "elder-tangleclaw": [
-      { capacite: "Chain Lightning", regle: "anormal", facteur: 2, titre: "Chain Lightning : trop groupés", conseil: "Rester écartés de 5 m pour couper les rebonds." }
+      { capacite: "Chain Lightning", regle: "anormal", facteur: 2, titre: "Chain Lightning : trop groupés", conseil: "Distance écartée de 5 m pour couper les rebonds." },
+      { capacite: "Flame Nova", regle: "volume", titre: "Flame Nova (totem de feu laissé en vie)", conseil: "Chaque impulsion est plus forte que la précédente : le totem de feu meurt en premier, à chaque fois." },
+      { capacite: "Crushing Waters", regle: "volume", titre: "Crushing Waters (bulles d'eau)", conseil: "La bulle reste après la mort du totem : la casser tout de suite, soigneur prisonnier en premier." }
     ],
     "khalith-the-dreadspinner": [
-      { capacite: "Dreadful Pierce", regle: "hors_tank", titre: "Dreadful Pierce sur un non-tank", conseil: "Le coup est pour le tank d'Arrax." },
-      { capacite: "Ruinous Blight", regle: "anormal", facteur: 2, titre: "Ruinous Blight gardé trop longtemps", conseil: "Retirer le poison dès que possible." }
+      { capacite: "Dreadful Pierce", regle: "hors_tank", titre: "Dreadful Pierce sur un non-tank", conseil: "Le coup est pour le tank d'Arrax : défensif avant l'impact." },
+      { capacite: "Ruinous Blight", regle: "anormal", facteur: 2, titre: "Ruinous Blight gardé trop longtemps", conseil: "Retirer le poison vite, sans laisser le tank sans soigneur." },
+      { capacite: "Coiled Gallows", regle: "evitable", titre: "Pris dans une toile (Coiled Gallows)", conseil: "Ne pas marcher dans les toiles au sol ; libérer tout de suite un joueur pris." }
     ],
     "onyxia": [
-      { capacite: "Breath", alias: ["Deep Breath"], regle: "evitable", titre: "Touchés par le souffle (Breath)", conseil: "Dès l'alerte, quitter la trajectoire d'Onyxia." },
+      { capacite: "Deep Breath", alias: ["Breath"], regle: "evitable", titre: "Touchés par le souffle (Deep Breath)", conseil: "Dès l'alerte, quitter l'axe entre Onyxia et le centre de la salle." },
       { capacite: "Tail Sweep", regle: "evitable", titre: "Touchés par Tail Sweep", conseil: "Ne jamais se placer derrière Onyxia." },
       { capacite: "Flame Breath", regle: "hors_tank", titre: "Flame Breath sur un non-tank", conseil: "Rester sur le flanc, jamais devant." },
       { capacite: "Wing Buffet", regle: "hors_tank", titre: "Wing Buffet sur un non-tank", conseil: "Rester sur le flanc, jamais devant." },
       { capacite: "Cleave", regle: "hors_tank", titre: "Cleave sur un non-tank", conseil: "La mêlée tape depuis le côté." },
-      { capacite: "Fireball", regle: "anormal", facteur: 2, titre: "Fireball : trop groupés", conseil: "En phase 2, rester écartés de 8-10 m." }
+      { capacite: "Fireball", regle: "anormal", facteur: 2, titre: "Fireball : trop groupés", conseil: "En phase 2, rester écartés de 8 à 10 m." },
+      { capacite: "Lava Eruption", alias: ["Eruption"], regle: "evitable", titre: "Touchés par les éruptions (phase 3)", conseil: "Ne pas rester sur les fissures du sol en phase 3." }
     ]
   };
-  for (const g of window.GUIDES) if (A[g.id] && !g.analyse) g.analyse = A[g.id];
+
+  // Compléments des fiches : mécaniques absentes, conseils de rôle et erreurs fréquentes.
+  const C = {
+    "bandalar": {
+      mecas: [
+        ["Entangling Roots", "dissiper", "Cinq joueurs enracinés qui prennent des dégâts de nature : dissiper tout de suite."],
+        ["Force of Nature", "adds", "Sept tréants (35 000 PV) : le second tank les regroupe et le raid les tue en zone avant l'invocation suivante."]
+      ],
+      roles: { soins: ["Résistance à la nature utile (chaman, chasseur) : beaucoup de dégâts de nature."] },
+      erreurs: ["Quelqu'un d'autre que le tank devant Bandalar.", "Racines non dissipées.", "Marqués de Heaven's Wrath qui restent groupés.", "Tréants encore en vie à l'invocation suivante."]
+    },
+    "old-gloomlurker": {
+      mecas: [
+        ["Mournful Blow", "tank", "Recul du tank principal et menace remise à zéro (~40 s) : l'autre tank provoque aussitôt."],
+        ["Gruesome Wail", "encaisser", "Dégâts physiques à moins de 30 m : distance et soigneurs restent au-delà."],
+        ["Renewing Fog", "position", "Soigne le boss et les adds proches de 10 % par seconde : garder le Foglurker loin du boss."]
+      ],
+      roles: { tank: ["Le second tank garde le Foglurker loin du boss, avec un soigneur dédié."], distance: ["Rester à plus de 30 m du boss (Gruesome Wail)."] },
+      erreurs: ["Sortir de l'eau : le combat se réinitialise.", "Laisser une horreur en vie.", "Distance ou soigneurs à moins de 30 m pendant les cris.", "Perdre l'aggro après Mournful Blow."]
+    },
+    "sylvestris-dusksong": {
+      mecas: [
+        ["Everlasting Bond", "bonus", "Les deux boss partagent leurs PV : taper celui que Elune's Grace ne protège pas."],
+        ["Elune's Grace", "position", "Sylvestris subit 99 % de dégâts en moins : basculer sur le Stormwraith."]
+      ],
+      roles: { soins: ["Bouclier ou soin lancé avant chaque Charged Shot."] },
+      erreurs: ["Continuer à taper Sylvestris sous Elune's Grace.", "Distance groupée pendant Ricochet.", "Tank sans défensif sur Charged Shot."]
+    },
+    "ancient-of-decay": {
+      mecas: [
+        ["Breath of Decay", "tank", "Frontal de nature + 60 % de dégâts de nature subis pendant 30 s : changement de tank."]
+      ],
+      roles: { soins: ["Prêtres, paladins et chamans dissipent Mycosis (pas les druides), seulement une fois le joueur sorti du groupe."] },
+      erreurs: ["Dissiper Mycosis au milieu du raid.", "Laisser les champignons prendre le centre de la salle.", "Mêlée dissipée au pied du boss."]
+    },
+    "time-lost-battalion": {
+      mecas: [
+        ["Chaos Brand", "position", "Un joueur brûle et laisse des flammes (Fel Fire) : il se décale sur le côté."],
+        ["Curse of the Mountain", "dissiper", "Enracine 10 s et inflige de l'ombre : malédiction à retirer (mages, druides)."],
+        ["Avalanche Wave", "encaisser", "Projette tout le raid : remonter tout le monde après la retombée."],
+        ["Prismatic Aegis", "adds", "Bouclier de 100 000 points sur Astraea : le casser vite, éviter les orbes."]
+      ],
+      roles: { tank: ["Vaelorian revient vers la moitié d'Astraea avec sa menace : être prêt à provoquer."] },
+      erreurs: ["Se tenir devant Basaltus.", "Rester groupés pendant Chaotic Attack.", "Garder Arcane Bloom ou Chaos Brand dans le groupe.", "Oublier de reprendre Vaelorian à son retour."]
+    },
+    "gharalis-the-abyssal": {
+      mecas: [
+        ["Boiling Scream", "encaisser", "Dégâts sur tout le raid puis dégâts sur la durée, non dissipables : un temps de recharge de soins par cri."],
+        ["Abyssal Shield", "dissiper", "Boss insensible un court moment : Purge ou Dissipation de la magie pour le retirer."]
+      ],
+      roles: { distance: ["Chamans et prêtres : retirer Abyssal Shield (Purge, Dissipation)."] },
+      erreurs: ["Rester dans l'acide.", "Dissiper Reeking Miasma au lieu d'aller dans l'eau.", "Garder le même tank pendant le saignement de Vicious Bite."]
+    },
+    "kathris-the-haunted": {
+      mecas: [
+        ["Aura of Fear", "position", "Peur de 3 s à 50 m : protection contre la peur (Gardien de peur, totem de séisme, Rage berserker)."],
+        ["Soul Rip", "position", "Plusieurs joueurs laissent une âme au bout de 5 s : courir tous du même côté avant la fin."],
+        ["Soul Tether", "adds", "Pendant 30 s, les âmes avancent vers Kathris : les tuer ou les étourdir avant qu'elles arrivent."],
+        ["Malady", "encaisser", "Chaque âme arrivée ajoute une charge de dégâts d'ombre à tout le raid (jusqu'à 10)."]
+      ],
+      roles: { tank: ["Changement de tank à chaque Shrouding Bolt ; protection contre la peur sur le tank principal."], distance: ["Basculer sur les âmes dès Soul Tether et utiliser les dégâts de zone."] },
+      erreurs: ["Rater une interruption de Shriek.", "Laisser des âmes atteindre Kathris.", "Tank qui reste apeuré ou prend deux traits de suite."]
+    },
+    "anara-chillwind": {
+      mecas: [
+        ["Umbral Void", "evitable", "Laissé par une Umbral Mark dissipée : attire, ralentit, et y entrer tue (dégâts : Umbral Collapse)."],
+        ["Lunar Expulsion", "evitable_hors_tank", "Explosion à 20 m à la fin de Lunar / Umbral Fire (Umbral Expulsion en phase ombre)."],
+        ["Lunar Cascade", "encaisser", "Vers 55 %, trois étoiles touchent tout le raid avec recul : remonter tout le monde avant."],
+        ["Astral Bulwark", "position", "Bouclier qui absorbe les dégâts physiques : les physiques arrêtent, les sorts continuent."]
+      ],
+      roles: { melee: ["Arrêter les dégâts physiques pendant Astral Bulwark."] },
+      erreurs: ["Dissiper les marques trop près du groupe.", "Ramener Anara à travers des vides.", "Rester là où le joueur se tenait quand Starfall tombe.", "Ne pas courir dès l'incantation de Singularity."]
+    },
+    "elder-minderel": {
+      mecas: [
+        ["Thorns Aura", "position", "Minderel subit 99 % de dégâts en moins et renvoie des dégâts tant qu'Ala'ro n'est pas soigné au maximum."],
+        ["Crystallize", "bonus", "Minderel figé 10 s et +25 % de dégâts de feu subis : fenêtre de dégâts."],
+        ["Faerie Fire", "tank", "Réduit armure et résistances 25 s : changement de tank."]
+      ],
+      roles: { tank: ["Trois tanks conseillés : une chasseresse chacun, le troisième regroupe les adds, loin de l'eau (elle réinitialise les adds)."] },
+      erreurs: ["Taper Minderel sous Thorns Aura.", "Mêlée qui reste dans Lunar Rage.", "Enfeeble ou Bloom non retirés.", "Adds tirés dans l'eau."]
+    },
+    "tracker-stillwind": {
+      mecas: [
+        ["Howling Wind", "position", "Le vent pousse de plus en plus fort et le boss ne prend plus de dégâts : se regrouper au centre, marcher face au vent, arrêter de taper."],
+        ["Pierce Armor", "tank", "Réduit fortement l'armure 15 s : changement de tank à chaque coup."],
+        ["Serrated Barb", "encaisser", "Gros coup puis saignement 15 s sur un joueur au hasard."]
+      ],
+      roles: { soins: ["Priorité au joueur sous Serrated Barb et aux joueurs pris dans un piège."] },
+      erreurs: ["Se tenir près du bord ou de l'entrée pendant Howling Wind.", "Taper pendant Howling Wind.", "Raid trop étalé pour esquiver le cône et le vent."]
+    },
+    "well-of-sorrow": {
+      mecas: [
+        ["Fel Drenched", "bonus", "Effet d'une flaque verte : retire les charges de Power Overwhelming et en protège 30 s ; une personne par flaque."],
+        ["Enrage", "encaisser", "Enrage à 4 min : tout le monde aux potions et temps de recharge, en particulier sous 30 %."]
+      ],
+      roles: { tank: ["Un seul tank suffit : le second joue DPS pour battre l'enrage."], soins: ["Décider qui vide ses charges ; avec Power Overwhelming, les soins ne coûtent rien."] },
+      erreurs: ["Joueurs trop proches pendant Power Overwhelming.", "Laisser monter les charges trop haut.", "Tuer deux Corrupted Tears au même endroit (une flaque gâchée)."]
+    },
+    "amethrax": {
+      mecas: [
+        ["Geode Pulse", "encaisser", "Fait éclater les cristaux : gros dégâts d'arcane sur le raid puis dégâts sur 5 s, deux fois par cycle."],
+        ["Jagged Wounds", "tank", "Après Crystal Breaker, +50 % de dégâts sur le coup suivant : changer de tank à chaque coup."],
+        ["Amethyst Attunement", "position", "Fait apparaître un gros cristal : s'en éloigner dès qu'il apparaît."]
+      ],
+      roles: { tank: ["Jamais trois Crystal Breaker de suite sur le même tank ; défensif si deux d'affilée."] },
+      erreurs: ["Se tenir devant Amethrax.", "Rater la provocation après un coup.", "Rester près du gros cristal.", "Basculer sur les Crystal Revenants au lieu de finir le boss."]
+    },
+    "chillhowl": {
+      mecas: [
+        ["Rime Slam", "tank", "Coup de givre sur le tank ; chaque coup ajoute une charge de Bitter Cold (+2 %, permanente)."],
+        ["Frigid Squall", "position", "Canalisation de 10 s qui attire vers le boss avec un Blizzard autour : tout le monde court."],
+        ["Snowdrift", "evitable", "Neige laissée par le saut : y rester fait mal, le tank sort le boss."]
+      ],
+      roles: { tank: ["Changement vers 8 à 10 charges de Bitter Cold ; défensifs en fin de tour."] },
+      erreurs: ["Élémentaires de glace non nettoyés avant le pull.", "Distance groupée pour les stalagmites.", "Arrêter de courir avant 20 m.", "Combattre sur Snowdrift."]
+    },
+    "elder-tangleclaw": {
+      mecas: [
+        ["Totemic Resurgence", "adds", "En fin de combat, tous les totems reviennent : ordre feu, vent, eau, terre."]
+      ],
+      roles: { distance: ["Un joueur désigné casse les bulles tout de suite, soigneur en premier."] },
+      erreurs: ["Dégâts de zone sur les totems (ils nourrissent les Rumblers).", "Distance groupée pour Chain Lightning.", "Croire que la bulle disparaît avec son totem."]
+    },
+    "khalith-the-dreadspinner": {
+      mecas: [
+        ["Coiled Gallows", "evitable", "Toile au sol : y entrer immobilise ; libérer tout de suite un joueur pris."],
+        ["Berserk", "encaisser", "À 5 min, Arrax frappe beaucoup plus fort : garder le combat court."]
+      ],
+      roles: { soins: ["Répartir les dissipations : un soigneur reste toujours sur le tank."], melee: ["Ralentir Khalith en premier et cleave les deux araignées."] },
+      erreurs: ["Laisser tomber le ralentissement de Khalith.", "Tuer Khalith trop tôt (Arrax lui survit).", "Tout le monde qui dissipe en même temps."]
+    },
+    "onyxia": {
+      mecas: [
+        ["Deep Breath", "evitable", "Version retravaillée dans Forever : le souffle traverse la salle depuis la position d'Onyxia, on quitte son axe."],
+        ["Bellowing Roar", "position", "Peur sur tout le raid en phase 3 : protections contre la peur."],
+        ["Eruption", "evitable", "Éruptions des fissures du sol en phase 3."]
+      ],
+      roles: { tank: ["Résistance au feu ; un autre tank prêt à reprendre après Wing Buffet."] },
+      erreurs: ["Se tenir devant ou derrière Onyxia.", "Rester dans l'axe d'un souffle.", "Laisser les dragonnets atteindre les soigneurs."]
+    }
+  };
+
+  const ROLES = { tank: "tank", soins: "soins", distance: "distance", melee: "melee" };
+  for (const g of window.GUIDES) {
+    if (A[g.id]) g.analyse = A[g.id];
+    const c = C[g.id];
+    if (!c) continue;
+    const deja = new Set(g.mecas.map((m) => m.nom));
+    for (const [nom, type, note] of c.mecas || []) if (!deja.has(nom)) g.mecas.push({ nom, type, note });
+    for (const [k, l] of Object.entries(c.roles || {})) (g.roles[ROLES[k]] ||= []).push(...l);
+    g.erreurs = c.erreurs || [];
+  }
 })();
 
 // Portrait de chaque boss : identifiant de rencontre Warcraft Logs (image Blizzard servie par Warcraft Logs).

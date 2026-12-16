@@ -142,6 +142,7 @@ function ficheGuide(g,complet=true){
     ${blocPlacement(g)}
     <h4 style="margin-top:14px">Mécaniques</h4>
     <ul class="fiche-mecas">${g.mecas.map(m=>`<li><span class="fm-nom">${nomSort(m.nom)}</span>${tagMeca(m.nom)}<span class="fm-note">${m.note}</span></li>`).join("")}</ul>
+    ${(g.erreurs||[]).length?`<h4 style="margin-top:14px">Erreurs fréquentes</h4><ul class="fiche-erreurs">${g.erreurs.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
   </div>`;
 }
 function vueGuides(r){
@@ -271,7 +272,7 @@ function blocTop(b){
       const topT=noms.reduce((s,n)=>s+(T.caps?.[n]?.[cle]||0),0), topM=noms.reduce((s,n)=>s+(T.caps?.[n]?.[cle+"Min"]||0),0);
       const nT=valMeca(rg,pulls), nM=nT/min, mx=Math.max(nM,topM)||1;
       const barre=`<div class="cmpbar"><i class="nous" style="width:${nM/mx*100}%"></i><i class="top" style="width:${topM/mx*100}%"></i></div>`;
-      h+=`<tr><th>${nomSort(rg.capacite)}<span class="sub">${rg.regle==="hors_tank"?"dégâts sur les non-tanks":"dégâts subis par le raid"}</span></th><td><b>${big(nT)}</b><span class="sub">${big(nM)}/min</span></td><td><b>${big(topT)}</b><span class="sub">${big(topM)}/min</span></td><td>${ecartBadge(nM,topM,-1)}${barre}</td></tr>`;
+      h+=`<tr><th>${nomSort(rg.capacite)}<span class="sub">${rg.regle==="hors_tank"?"dégâts sur les non-tanks":rg.regle==="volume"?"dégâts encaissés par tout le raid":"dégâts subis par le raid"}</span></th><td><b>${big(nT)}</b><span class="sub">${big(nM)}/min</span></td><td><b>${big(topT)}</b><span class="sub">${big(topM)}/min</span></td><td>${ecartBadge(nM,topM,-1)}${barre}</td></tr>`;
     }
     h+=`</tbody></table>`;
   }
@@ -313,6 +314,7 @@ const vide=t=>`<div class="adefinir">${t}</div>`;
 
 // ── Fiche mécaniques : seules les erreurs sont affichées ──
 function erreursPull(D,regle){
+  if(regle.regle==="volume") return [];
   const v={};[regle.capacite,...(regle.alias||[])].forEach(n=>Object.entries((D.parCapacite||{})[n]||{}).forEach(([j,x])=>v[j]=(v[j]||0)+x));
   const role=n=>(D.joueurs.find(j=>j.nom===n)||{}).role;
   let L=Object.entries(v).filter(([,x])=>x>0);
@@ -326,7 +328,7 @@ function blocMecas(guide,pulls){
   const avec=pulls.filter(p=>p.detail&&p.detail.parCapacite);
   if(!avec.length) return "";
   const seul=avec.length===1;
-  const cartes=R.map(rg=>{
+  const cartes=R.filter(rg=>rg.regle!=="volume").map(rg=>{
     const parJ=new Map();
     avec.forEach(p=>erreursPull(p.detail,rg).forEach(e=>{const y=parJ.get(e.nom)||{nom:e.nom,classe:e.classe,x:0,n:0,pulls:[]};y.x+=e.x;y.n++;y.pulls.push(p.num);parJ.set(e.nom,y)}));
     const L=[...parJ.values()].sort((a,b)=>b.n-a.n||b.x-a.x);
@@ -359,10 +361,18 @@ const GLYPHES={ // icônes dessinées pour le site (pas d'icônes du jeu)
   interrompre:'<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>',
   defaut:'<circle cx="12" cy="12" r="7"/><path d="M12 8v5M12 16v.5"/>',
 };
-function tauxErreur(rg,pulls){
+function tauxErreur(rg,pulls,top){
   // évitable / anormal : part des joueurs en erreur, en moyenne par pull ; hors tank : part des pulls avec incident
+  // volume : dégâts encaissés par le raid comparés à la moyenne du top 10 (par minute)
   const avec=pulls.filter(p=>p.detail&&p.detail.parCapacite);
   if(!avec.length) return null;
+  if(rg.regle==="volume"){
+    const noms=[rg.capacite,...(rg.alias||[])], topM=noms.reduce((s,n)=>s+(top?.caps?.[n]?.totMin||0),0);
+    const min=avec.reduce((s,p)=>s+p.detail.tempsCombat,0)/60, nM=valMeca(rg,avec)/(min||1);
+    if(!(topM>0)) return {e:0,neutre:true,detail:"pas de référence du top 10"};
+    const r=nM/topM;
+    return {e:Math.max(0,Math.min(1,(r-1)/2)),detail:`${r>=1?"+":""}${fr(100*(r-1),0)} % par minute vs top 10`};
+  }
   if(rg.regle==="hors_tank"){const n=avec.filter(p=>erreursPull(p.detail,rg).length).length;
     if(avec.length===1){const k=erreursPull(avec[0].detail,rg).length;return {e:k?1:0,detail:k?`${k} non-tank touché${k>1?"s":""}`:"seuls les tanks l'ont prise"};}
     return {e:n/avec.length,detail:`${n} pull${n>1?"s":""} sur ${avec.length} avec un non-tank touché`};}
@@ -371,10 +381,10 @@ function tauxErreur(rg,pulls){
   return {e,detail:`${fr(100*e,0)} % des joueurs en erreur${avec.length>1?", en moyenne par pull":""}`};
 }
 function vueSurBoss(rg,tous){const n=[rg.capacite,...(rg.alias||[])];return tous.some(p=>p.detail&&p.detail.parCapacite&&n.some(x=>Object.keys(p.detail.parCapacite[x]||{}).length));}
-function enteteQualite(guide,pulls,tous=pulls){
+function enteteQualite(guide,pulls,tous=pulls,top=null){
   const R=(guide&&guide.analyse)||[];
-  const tuiles=R.map(rg=>{const t=tauxErreur(rg,pulls);if(!t)return "";
-    if(!vueSurBoss(rg,tous)) return `<div class="qtuile neutre" title="Personne n'a été touché sur ce boss, ou la capacité porte un autre nom dans les logs."><div class="qicone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M8 12h8"/></svg></div><div class="qnom">${rg.capacite}</div><div class="qqual">—</div><div class="qdet">aucun dégât relevé sur ce boss</div></div>`;const q=qualite(t.e);const ty=MECA.get(rg.capacite);
+  const tuiles=R.map(rg=>{const t=tauxErreur(rg,pulls,top);if(!t)return "";
+    if(!vueSurBoss(rg,tous)||t.neutre) return `<div class="qtuile neutre" title="Personne n'a été touché sur ce boss, ou la capacité porte un autre nom dans les logs."><div class="qicone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M8 12h8"/></svg></div><div class="qnom">${rg.capacite}</div><div class="qqual">—</div><div class="qdet">${t.neutre&&vueSurBoss(rg,tous)?t.detail:"aucun dégât relevé sur ce boss"}</div></div>`;const q=qualite(t.e);const ty=MECA.get(rg.capacite);
     const gl=GLYPHES[ty==="evitable_hors_tank"?"evitable":ty]||GLYPHES.defaut;
     return `<div class="qtuile" style="--q:${q.c}" onclick="document.getElementById('mc-${rg.capacite.replace(/\W+/g,'-')}')?.scrollIntoView({behavior:'smooth',block:'center'})" title="${rg.capacite} : ${t.detail} — ${q.nom} (${q.txt})">
       <div class="qicone">${SORTS[rg.capacite]?lienSort(rg.capacite,`<img src="${urlIcone(SORTS[rg.capacite].icone)}" alt="">`):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${gl}</svg>`}</div>
@@ -403,7 +413,7 @@ function vuePull(r,b,p,g){
     <div ${kp("subis")}><span>Dégâts subis</span><b>${big(D.subis)}</b><div class="sous"><span><b>${big(D.subis/T)}</b> par seconde</span></div></div>
   </div>
 `,
-  mecas:G&&G.analyse?enteteQualite(G,[p],b.pulls)+(blocMecas(G,[p])||""):"",
+  mecas:G&&G.analyse?enteteQualite(G,[p],b.pulls,b.top)+(blocMecas(G,[p])||""):"",
   top:blocTop(b),
   joueurs:vueMesure(D,r.coupureWipe),
   morts:`<section class="carte"><h3>Chronologie des morts</h3><div class="muted small">${ML.length?`${ML.length} mort${ML.length>1?"s":""}${p.kill?"":` · coupure de wipe : ${r.coupureWipe} premières morts`}`:"Personne n'est mort pendant ce pull."}</div>
@@ -433,7 +443,7 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
     <div class="barre"><i style="width:${100-p.pv}%"></i></div>
     ${p.tags.length?`<div class="tags">${p.tags.map(x=>`<span class="tag${x!=="Reset"?" or":""}">${x}</span>`).join("")}</div>`:""}
   </article>`).join("")}</section>`,
-  mecas:G&&G.analyse?enteteQualite(G,b.pulls,b.pulls)+(blocMecas(G,b.pulls)||""):"",
+  mecas:G&&G.analyse?enteteQualite(G,b.pulls,b.pulls,b.top)+(blocMecas(G,b.pulls)||""):"",
   top:blocTop(b),
   joueurs:ds.length?vueMesure(agreger(ds),r.coupureWipe):"",
   morts:avecMorts.length?`<div class="morts-grille">${avecMorts.map(p=>{const ML=p.detail.mortsListe.filter(m=>m.comptee);return `<section class="carte"><h3 class="clic" onclick="etat.p=${b.pulls.indexOf(p)};rendre()">Pull ${p.num} <span class="muted small">· ${p.kill?"kill":fr(p.pv)+" %"} · ${ML.length} mort${ML.length>1?"s":""}</span></h3>
