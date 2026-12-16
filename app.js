@@ -132,9 +132,10 @@ function schema(s){
 const LEGENDE_P=`<div class="leg-p">${Object.entries(ROLE_P).map(([k,[n,c]])=>`<span><i style="background:${c}">${k==="H"?"S":k}</i>${n}</span>`).join("")}<span><i class="b"></i>Boss</span><span><i class="a"></i>Add</span><span><i class="z"></i>Danger</span><span><i class="s"></i>Zone sûre / mouvement</span></div>`;
 function blocPlacement(g){const L=(window.PLACEMENTS||{})[g.id];if(!L||!L.length)return "";
   return `<h4 style="margin-top:16px">Placement</h4>${LEGENDE_P}<div class="schemas">${L.map(schema).join("")}</div><div class="muted small" style="margin-top:6px">Schémas de principe dessinés pour la guilde, pas à l'échelle.</div>`;}
+const portrait=(g,cls="portrait")=>g&&g.portrait?`<img class="${cls}" src="boss/${g.portrait}.jpg" alt="" loading="lazy" onerror="this.remove()">`:"";
 function ficheGuide(g,complet=true){
   return `<div class="fiche">
-    <div class="fiche-tete"><div><div class="kicker">${g.raid} · ${g.duree} · difficulté ${g.difficulte} · ${g.compo}</div><h3 class="fiche-nom">${g.nom}</h3></div>
+    <div class="fiche-tete"><div class="fiche-id">${portrait(g)}<div><div class="kicker">${g.raid} · ${g.duree} · difficulté ${g.difficulte} · ${g.compo}</div><h3 class="fiche-nom">${g.nom}</h3></div></div>
       <a class="btn" href="${g.source}" target="_blank" rel="noopener">Guide complet sur Method.gg ↗</a></div>
     <p class="fiche-resume">${g.resume}</p>
     ${complet?`<div class="fiche-roles">${ROLES_G.map(([k,l])=>`<div><h4>${l}</h4><ul>${(g.roles[k]||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>`:""}
@@ -204,6 +205,59 @@ function vueRecap(r,s){
   </section>`;
 }
 
+
+// ── Comparaison avec la moyenne des 10 meilleurs kills (une guilde = un kill) ──
+// Les écarts se lisent « par minute » : un essai plus court qu'un kill reste comparable.
+function refComparaison(b){
+  if(etat.p!==null&&b.pulls[etat.p]) {const p=b.pulls[etat.p];return {pulls:[p],titre:`Pull ${p.num}${p.kill?" (kill)":""}`};}
+  const k=b.pulls.find(p=>p.kill); if(k) return {pulls:[k],titre:`Kill (pull ${k.num})`};
+  return {pulls:b.pulls,titre:`Ensemble des ${b.pulls.length} pulls`};
+}
+function ecartBadge(nous,top,sens){ // sens : 1 = plus c'est haut mieux c'est, -1 = plus c'est bas mieux c'est, 0 = neutre
+  if(!(top>0)) return nous>0?`<span class="ec ${sens<0?"mauvais":"neutre"}">top : 0</span>`:`<span class="ec bon">=</span>`;
+  const r=nous/top, pct=Math.round((r-1)*100);
+  const txt=pct===0?"=":(pct>0?"+":"")+fr(pct,0)+" %";
+  if(!sens) return `<span class="ec neutre">${txt}</span>`;
+  const mieux=sens>0?r>=1:r<=1, ecart=Math.abs(r-1);
+  const cls=mieux||ecart<.1?"bon":ecart<.35?"moyen":"mauvais";
+  return `<span class="ec ${cls}">${txt}</span>`;
+}
+function valMeca(rg,pulls){
+  const noms=[rg.capacite,...(rg.alias||[])];let tot=0;
+  for(const p of pulls){const D=p.detail;if(!D||!D.parCapacite)continue;
+    const role=Object.fromEntries((D.joueurs||[]).map(j=>[j.nom,j.role]));
+    for(const n of noms) for(const [j,v] of Object.entries(D.parCapacite[n]||{})) if(rg.regle!=="hors_tank"||role[j]!=="Tank") tot+=v;}
+  return tot;
+}
+function blocTop(b){
+  const T=b.top; if(!T||!T.n) return "";
+  const {pulls,titre}=refComparaison(b);
+  const duree=pulls.reduce((s,p)=>s+(p.detail?.tempsCombat||p.d||0),0)||1, min=duree/60;
+  const S=k=>pulls.reduce((s,p)=>s+(p.detail?.[k]||0),0);
+  const ligne=(nom,nousT,nousM,topT,topM,sens,unite="/min")=>`<tr><th>${nom}</th><td><b>${nousT}</b>${nousM!=null?`<span class="sub">${nousM}${unite}</span>`:""}</td><td><b>${topT}</b>${topM!=null?`<span class="sub">${topM}${unite}</span>`:""}</td><td>${sens}</td></tr>`;
+  const kill=pulls.length===1&&pulls[0].kill;
+  let h=`<table class="cmp"><thead><tr><th></th><th>${titre}</th><th>Moyenne top ${T.n}</th><th>Écart</th></tr></thead><tbody>`;
+  h+=ligne("Durée",mmss(duree),null,mmss(T.duree),null,kill?ecartBadge(duree,T.duree,-1):`<span class="ec neutre">${pulls.some(p=>p.kill)?"":"wipe"}</span>`);
+  h+=ligne("Dégâts infligés",big(S("degats")),big(S("degats")/min),big(T.degats),big(T.degatsMin),ecartBadge(S("degats")/min,T.degatsMin,1));
+  h+=ligne("Soins",big(S("soins")),big(S("soins")/min),big(T.soins),big(T.soinsMin),ecartBadge(S("soins")/min,T.soinsMin,0));
+  h+=ligne("Dégâts subis",big(S("subis")),big(S("subis")/min),big(T.subis),big(T.subisMin),ecartBadge(S("subis")/min,T.subisMin,-1));
+  h+=ligne("Morts",fr(S("morts"),0),null,fr(T.morts,1),null,ecartBadge(S("morts"),T.morts*(kill?1:pulls.length),-1));
+  h+=`</tbody></table>`;
+  const R=(guideBoss(b.nom)?.analyse)||[];
+  if(R.length){
+    h+=`<h4 style="margin:18px 0 4px">Mécaniques</h4><div class="muted small" style="margin-bottom:8px"><span class="clef nous"></span>nous · <span class="clef top"></span>moyenne du top, par minute</div><table class="cmp meca"><thead><tr><th>Mécanique</th><th>${titre}</th><th>Moyenne top ${T.n}</th><th>Écart (par minute)</th></tr></thead><tbody>`;
+    for(const rg of R){
+      const noms=[rg.capacite,...(rg.alias||[])], cle=rg.regle==="hors_tank"?"horsTank":"tot";
+      const topT=noms.reduce((s,n)=>s+(T.caps?.[n]?.[cle]||0),0), topM=noms.reduce((s,n)=>s+(T.caps?.[n]?.[cle+"Min"]||0),0);
+      const nT=valMeca(rg,pulls), nM=nT/min, mx=Math.max(nM,topM)||1;
+      const barre=`<div class="cmpbar"><i class="nous" style="width:${nM/mx*100}%"></i><i class="top" style="width:${topM/mx*100}%"></i></div>`;
+      h+=`<tr><th>${nomSort(rg.capacite)}<span class="sub">${rg.regle==="hors_tank"?"dégâts sur les non-tanks":"dégâts subis par le raid"}</span></th><td><b>${big(nT)}</b><span class="sub">${big(nM)}/min</span></td><td><b>${big(topT)}</b><span class="sub">${big(topM)}/min</span></td><td>${ecartBadge(nM,topM,-1)}${barre}</td></tr>`;
+    }
+    h+=`</tbody></table>`;
+  }
+  return `<section class="carte topcmp"><details open><summary><h3 style="display:inline">Comparé au top ${T.n}</h3> <span class="muted small">— moyenne des ${T.n} meilleurs kills (classement Warcraft Logs, une guilde par kill)</span></summary>
+    <div class="muted small" style="margin:6px 0 12px">Les écarts sont calculés par minute de combat, pour comparer aussi un wipe à un kill. Guildes : ${T.guildes.join(", ")}.</div>${h}</details></section>`;
+}
 function vueBoss(r,s){
   const b=r.bosses[etat.b];
   const wipes=b.pulls.filter(p=>!p.kill), tot=b.pulls.reduce((a,p)=>a+p.d,0), kill=b.pulls.find(p=>p.kill);
@@ -221,7 +275,7 @@ function vueBoss(r,s){
   return `
   <div class="filtres">${r.bosses.map((x,i)=>`<button class="${i===etat.b?'on':''}" onclick="etat.b=${i};etat.p=null;rendre()"><span class="dot" style="--c:var(${x.tue?'--s-good':'--s-warn'})"></span>${x.nom}</button>`).join("")}</div>
   ${(()=>{const z=zoneBoss(b.nom,r),img=imageRaid(z,r.bosses.filter((x,i)=>i<etat.b&&zoneBoss(x.nom,r)===z).length);return `<section class="banniere${banniere(img)}">${CLOUS}${CREDIT(img)}`;})()}
-    <h2>${b.nom} <span class="diff"><i></i>${b.difficulte.toUpperCase()}</span>${b.tue?`<span class="chip" style="border-color:var(--s-good);font-family:var(--f-txt)"><span class="dot" style="--c:var(--s-good)"></span>Tué</span>`:""}</h2>
+    ${portrait(guideBoss(b.nom),"portrait grand")}<h2>${b.nom} <span class="diff"><i></i>${b.difficulte.toUpperCase()}</span>${b.tue?`<span class="chip" style="border-color:var(--s-good);font-family:var(--f-txt)"><span class="dot" style="--c:var(--s-good)"></span>Tué</span>`:""}</h2>
     <div class="muted" style="position:relative;margin-top:4px">${zoneBoss(b.nom,r)} · ${dateFr(s.date)}</div>
     <div class="controles"><b style="font-size:14px">Pulls :</b>
       <select onchange="etat.p=this.value===''?null:+this.value;rendre()"><option value="">Tous les pulls (${b.pulls.length})</option>${b.pulls.map((p,i)=>`<option value="${i}" ${etat.p===i?"selected":""}>Pull ${p.num} · ${p.kill?"kill":fr(p.pv)+" %"} · ${mmss(p.d)}</option>`).join("")}</select>
@@ -229,6 +283,7 @@ function vueBoss(r,s){
         :`<button class="btn" onclick="etat.p=${b.pulls.findIndex(p=>p.kill)>=0?b.pulls.findIndex(p=>p.kill):b.pulls.findIndex(p=>p.pv===b.best)};rendre()">${b.tue?"Voir le kill":"Meilleur pull"}</button>`}</div>
   </section>
   ${enteteQualite(guideBoss(b.nom),etat.p!==null&&b.pulls[etat.p]?[b.pulls[etat.p]]:b.pulls,b.pulls)}
+  ${blocTop(b)}
   ${etat.p!==null&&b.pulls[etat.p]?vuePull(r,b,b.pulls[etat.p],g):vueEnsemble(r,b,g,wipes,tot,kill,bestW)}`;
 }
 

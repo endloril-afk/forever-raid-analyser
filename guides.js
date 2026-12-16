@@ -441,3 +441,11 @@ window.GUIDES = [
   };
   for (const g of window.GUIDES) if (A[g.id] && !g.analyse) g.analyse = A[g.id];
 })();
+
+// Portrait de chaque boss : identifiant de rencontre Warcraft Logs (image Blizzard servie par Warcraft Logs).
+(function () {
+  const P = { "bandalar": 3337, "old-gloomlurker": 3338, "time-lost-battalion": 3339, "sylvestris-dusksong": 3340, "anara-chillwind": 3341,
+    "elder-minderel": 3342, "tracker-stillwind": 3343, "ancient-of-decay": 3344, "gharalis-the-abyssal": 3345, "kathris-the-haunted": 3346,
+    "well-of-sorrow": 3483, "amethrax": 3484, "elder-tangleclaw": 3486, "khalith-the-dreadspinner": 3489, "chillhowl": 3491, "onyxia": 1084 };
+  for (const g of window.GUIDES) if (P[g.id]) g.portrait = P[g.id];
+})();
