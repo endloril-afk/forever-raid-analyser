@@ -1,0 +1,147 @@
+// Raid Recap en automatique (GitHub Actions) : aucune intervention de Claude, seulement l'API Warcraft Logs.
+//   node moteur/auto.mjs scan          nouveaux rapports de raid (ou rapports qui ont grandi) → analyse → site
+//   node moteur/auto.mjs top           recalcul des références du top mondial pour nos boss (mercredi matin)
+//   node moteur/auto.mjs rapport CODE  analyse forcée d'un rapport précis
+// Variables : WCL_CLIENT_ID, WCL_CLIENT_SECRET (secrets du dépôt),
+// RR_SOURCES : comptes et guildes Warcraft Logs à surveiller, ex. « user:262942,guild:838054 ».
+import { readFile, writeFile, mkdir, cp, readdir } from "node:fs/promises";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+import { makeClient } from "./wcl.js";
+import { construireRaids } from "./recap.js";
+import { chargerTop } from "./top.js";
+import { makeSite } from "./site.js";
+
+const ICI = path.dirname(fileURLToPath(import.meta.url)); // dossier moteur/ du dépôt
+const RACINE = path.resolve(ICI, ".."); // racine du dépôt = racine du site GitHub Pages
+const FICHIER_ETAT = path.join(ICI, "etat.json");
+const DOSSIER_TOP = path.join(ICI, "cache", "top");
+const RAIDS = new Set(["Hyjal Summit", "Barrow Deeps", "The Barrow Deeps", "Onyxia's Lair"]);
+const SOURCES = (process.env.RR_SOURCES || "user:262942,guild:838054,user:959374").split(",").map((s) => s.trim().split(":")).filter(([t, id]) => /^(user|guild)$/.test(t) && +id);
+const JOURS_MAX = +(process.env.RR_JOURS_MAX || 10); // rapports plus anciens ignorés
+const QUOTA_MIN = 150; // on s'arrête avant d'épuiser le quota horaire
+
+const ids = { clientId: process.env.WCL_CLIENT_ID, clientSecret: process.env.WCL_CLIENT_SECRET };
+const wcl = makeClient(ids);
+const site = makeSite(ICI);
+const log = (...a) => console.log(new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }), "|", ...a);
+
+const lireJson = async (f, def) => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return def; } };
+
+// Au premier passage, raids.json n'existe pas dans le dépôt : on le reconstruit depuis le donnees.js publié.
+async function amorcer() {
+  const f = path.join(ICI, "donnees", "raids.json");
+  if (await lireJson(f, null)) return;
+  try {
+    const ctx = { window: {} };
+    vm.runInNewContext(await readFile(path.join(RACINE, "donnees.js"), "utf8"), ctx);
+    const raids = {};
+    for (const s of ctx.window.SOIREES || []) for (const r of s.raids) raids[r.code] = r;
+    await mkdir(path.dirname(f), { recursive: true });
+    await writeFile(f, JSON.stringify(raids));
+    log(`Amorçage : ${Object.keys(raids).length} raids repris du site publié.`);
+  } catch (e) { log("Amorçage impossible :", e.message); }
+}
+
+// Les rapports Forever d'un compte ou d'une guilde ne sont listés que par l'API du sous-domaine forever
+// (l'API principale ne donne que les rapports retail) ; repli sur l'API principale au cas où.
+async function listerRapports() {
+  const vus = new Map();
+  for (const [type, id] of SOURCES) {
+    const q = `query { reportData { reports(${type}ID: ${id}, limit: 25) { data { code title startTime endTime zone { name } } } } }`;
+    for (const apiUrl of ["https://forever.warcraftlogs.com/api/v2/client", undefined]) {
+      try {
+        const d = await makeClient({ ...ids, ...(apiUrl ? { apiUrl } : {}) }).gql(q);
+        const L = (d.reportData?.reports?.data || []).filter((r) => RAIDS.has(r.zone?.name));
+        log(`${type} ${id} (${apiUrl ? "forever" : "www"}) : ${L.length} rapport(s) de raid.`);
+        if (!L.length && apiUrl) continue;
+        for (const r of L) vus.set(r.code, r);
+        break;
+      } catch (e) { log(`Liste ${type} ${id} (${apiUrl ? "forever" : "www"}) :`, e.message); }
+    }
+  }
+  return [...vus.values()];
+}
+
+// Rapports ajoutés à la main (lien donné dans la conversation) : suivis 2 jours, au cas où ils grandissent encore.
+async function rapportsManuels(etat) {
+  const L = [];
+  etat.manuels = (etat.manuels || []).filter((m) => m.ajout > Date.now() - 2 * 864e5);
+  for (const m of etat.manuels) {
+    try {
+      const r = (await wcl.gql(`query { reportData { report(code: "${m.code}") { code startTime endTime zone { name } } } }`)).reportData?.report;
+      if (r) L.push(r);
+    } catch (e) { log(`Rapport manuel ${m.code} :`, e.message); }
+  }
+  return L;
+}
+
+async function quotaOk() {
+  try { const q = await wcl.quota(); log(`Quota Warcraft Logs : ${q.restants}/${q.limite} (remise à zéro dans ${q.reset_min} min)`); return q.restants >= QUOTA_MIN; }
+  catch { return true; }
+}
+
+async function analyser(code) {
+  const liste = await construireRaids(wcl, code, {
+    coupureWipe: 4,
+    top: (enc, diff, compo) => chargerTop(wcl, enc, diff, DOSSIER_TOP, compo),
+  });
+  await site.ajouter(liste);
+  log(`Analysé ${code} : ${liste.map((r) => `${r.zone} (${r.bosses.length} boss)`).join(", ")}`);
+  return liste;
+}
+
+// Copie le site généré (moteur/site) à la racine du dépôt, servie par GitHub Pages.
+async function publierLocal() {
+  const src = path.join(ICI, "site");
+  for (const e of await readdir(src)) await cp(path.join(src, e), path.join(RACINE, e), { recursive: true });
+}
+
+async function scan() {
+  const etat = await lireJson(FICHIER_ETAT, { rapports: {} });
+  const limite = Date.now() - JOURS_MAX * 864e5;
+  const auto = (await listerRapports()).filter((r) => r.startTime > limite);
+  const L = [...new Map([...auto, ...(await rapportsManuels(etat))].map((r) => [r.code, r])).values()];
+  log(`${L.length} rapport(s) de raid à vérifier.`);
+  let fait = 0;
+  for (const r of L.sort((a, b) => a.startTime - b.startTime)) {
+    if (etat.rapports[r.code] === r.endTime) continue; // déjà analysé dans cet état
+    if (!(await quotaOk())) { log("Quota trop bas : la suite au prochain passage."); break; }
+    try { await analyser(r.code); etat.rapports[r.code] = r.endTime; fait++; }
+    catch (e) { log(`Échec ${r.code} :`, e.message); }
+  }
+  if (fait) await publierLocal();
+  etat.dernierScan = new Date().toISOString();
+  await writeFile(FICHIER_ETAT, JSON.stringify(etat, null, 1));
+  log(fait ? `${fait} rapport(s) ajouté(s) ou mis à jour.` : "Rien de nouveau.");
+}
+
+// Mercredi matin : références du top recalculées pour chaque boss que la guilde a joué ces 30 derniers jours,
+// avec la composition de notre dernier passage. Elles restent valables jusqu'au mercredi suivant.
+async function top() {
+  const raids = Object.values(await lireJson(path.join(ICI, "donnees", "raids.json"), {}));
+  const recents = raids.filter((r) => r.debut > Date.now() - 30 * 864e5).sort((a, b) => a.debut - b.debut);
+  const cibles = new Map();
+  for (const r of recents) for (const b of r.bosses) if (b.enc && b.diffId) cibles.set(`${b.enc}-${b.diffId}`, b);
+  log(`${cibles.size} boss à rafraîchir.`);
+  for (const b of cibles.values()) {
+    if (!(await quotaOk())) { log("Quota trop bas : arrêt, le reste sera calculé à la demande."); break; }
+    try { const t = await chargerTop(wcl, b.enc, b.diffId, DOSSIER_TOP, b.compo, { forcer: true }); log(`Top ${b.nom} : ${t?.n ?? 0} kills de référence.`); }
+    catch (e) { log(`Top ${b.nom} :`, e.message); }
+  }
+}
+
+const [mode = "scan", arg] = process.argv.slice(2);
+await amorcer();
+if (mode === "scan") await scan();
+else if (mode === "top") await top();
+else if (mode === "rapport" && arg) {
+  const code = (arg.match(/reports\/([A-Za-z0-9]{16})/) || [, arg])[1];
+  await analyser(code);
+  await publierLocal();
+  const etat = await lireJson(FICHIER_ETAT, { rapports: {} });
+  etat.rapports[code] = (await wcl.gql(`query { reportData { report(code: "${code}") { endTime } } }`).catch(() => null))?.reportData?.report?.endTime ?? "forcé";
+  etat.manuels = [...(etat.manuels || []).filter((m) => m.code !== code), { code, ajout: Date.now() }];
+  await writeFile(FICHIER_ETAT, JSON.stringify(etat, null, 1));
+} else { console.error("Usage : auto.mjs scan | top | rapport CODE"); process.exit(1); }
