@@ -4,7 +4,7 @@
 //   node moteur/auto.mjs rapport CODE  analyse forcée d'un rapport précis
 // Variables : WCL_CLIENT_ID, WCL_CLIENT_SECRET (secrets du dépôt),
 // RR_SOURCES : comptes et guildes Warcraft Logs à surveiller, ex. « user:262942,guild:838054 ».
-import { readFile, writeFile, mkdir, cp, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, cp, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,9 @@ import { makeSite } from "./site.js";
 const ICI = path.dirname(fileURLToPath(import.meta.url)); // dossier moteur/ du dépôt
 const RACINE = path.resolve(ICI, ".."); // racine du dépôt = racine du site GitHub Pages
 const FICHIER_ETAT = path.join(ICI, "etat.json");
+// Dossier de travail séparé des modèles (moteur/site) : données des raids et site généré.
+const TRAVAIL = path.join(ICI, "travail");
+const FICHIER_RAIDS = path.join(TRAVAIL, "donnees", "raids.json");
 const DOSSIER_TOP = path.join(ICI, "cache", "top");
 const RAIDS = new Set(["Hyjal Summit", "Barrow Deeps", "The Barrow Deeps", "Onyxia's Lair"]);
 const SOURCES = (process.env.RR_SOURCES || "user:262942,guild:838054,user:959374").split(",").map((s) => s.trim().split(":")).filter(([t, id]) => /^(user|guild)$/.test(t) && +id);
@@ -24,15 +27,24 @@ const QUOTA_MIN = 150; // on s'arrête avant d'épuiser le quota horaire
 
 const ids = { clientId: process.env.WCL_CLIENT_ID, clientSecret: process.env.WCL_CLIENT_SECRET };
 const wcl = makeClient(ids);
-const site = makeSite(ICI);
+const site = makeSite(TRAVAIL);
 const log = (...a) => console.log(new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }), "|", ...a);
 
 const lireJson = async (f, def) => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return def; } };
 
 // Au premier passage, raids.json n'existe pas dans le dépôt : on le reconstruit depuis le donnees.js publié.
 async function amorcer() {
-  const f = path.join(ICI, "donnees", "raids.json");
+  const f = FICHIER_RAIDS;
   if (await lireJson(f, null)) return;
+  // Ancien emplacement (moteur/donnees) : repris tel quel.
+  const ancien = await lireJson(path.join(ICI, "donnees", "raids.json"), null);
+  if (ancien) {
+    await mkdir(path.dirname(f), { recursive: true });
+    await writeFile(f, JSON.stringify(ancien));
+    await rm(path.join(ICI, "donnees"), { recursive: true, force: true });
+    log(`Reprise de ${Object.keys(ancien).length} raids depuis moteur/donnees.`);
+    return;
+  }
   try {
     const ctx = { window: {} };
     vm.runInNewContext(await readFile(path.join(RACINE, "donnees.js"), "utf8"), ctx);
@@ -94,7 +106,7 @@ async function analyser(code) {
 
 // Copie le site généré (moteur/site) à la racine du dépôt, servie par GitHub Pages.
 async function publierLocal() {
-  const src = path.join(ICI, "site");
+  const src = path.join(TRAVAIL, "site");
   for (const e of await readdir(src)) await cp(path.join(src, e), path.join(RACINE, e), { recursive: true });
 }
 
@@ -120,7 +132,7 @@ async function scan() {
 // Mercredi matin : références du top recalculées pour chaque boss que la guilde a joué ces 30 derniers jours,
 // avec la composition de notre dernier passage. Elles restent valables jusqu'au mercredi suivant.
 async function top() {
-  const raids = Object.values(await lireJson(path.join(ICI, "donnees", "raids.json"), {}));
+  const raids = Object.values(await lireJson(FICHIER_RAIDS, {}));
   const recents = raids.filter((r) => r.debut > Date.now() - 30 * 864e5).sort((a, b) => a.debut - b.debut);
   const cibles = new Map();
   for (const r of recents) for (const b of r.bosses) if (b.enc && b.diffId) cibles.set(`${b.enc}-${b.diffId}`, b);
