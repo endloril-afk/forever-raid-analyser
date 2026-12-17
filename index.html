@@ -462,6 +462,99 @@ body *{text-transform:none!important}
 .schema{border:0;border-radius:4px;background:var(--card2)}
 .fiche h4{font:19px var(--f-titre)!important;color:var(--ink)!important;margin:18px 0 8px!important}
 .fiche .kicker{letter-spacing:0;color:var(--ink2)}
+/* Frise : « Tous » est une colonne comme les autres ; le % est écrit dans chaque barre */
+.frise{grid-template-columns:minmax(0,1fr)}
+.frise .barres{height:104px}
+.frise .barres .tous{flex:0 0 52px;max-width:52px;height:100%;min-width:0;padding:0;border:0;background:none;display:grid;grid-template-rows:1fr auto;gap:4px;align-self:stretch}
+.frise .tous .col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1px solid var(--line2);background:rgba(19,29,33,.85)}
+.frise .tous .col .val{position:static;font:500 20px/1 var(--f-txt);color:var(--ink)}
+.frise .tous .col small{font-size:11.5px;color:var(--ink2)}
+.frise .tous.on .col{border:2px solid var(--gold)}
+.frise .tous .lib{font:500 13px var(--f-txt);color:var(--ink2);text-align:center}
+.frise .tous.on .lib{color:var(--ink)}
+.frise .barres button{max-width:50px;flex-basis:30px}
+.frise .col{position:relative}
+.frise .col .val{position:absolute;left:0;right:0;top:6px;text-align:center;font:500 12px/1 var(--f-txt);color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
+.frise .kill .col .val{top:auto;bottom:calc(50% - 9px);font-size:17px;color:#8fe39a}
+.frise .col .ok{display:none}
+.frise .barres button.tous{height:100%!important;align-self:stretch!important;padding:0!important;border:0!important;background:none!important;border-radius:0!important}
+.frise .barres button.tous .col{height:auto}
+.frise .barres .kill .col .val{font-size:22px!important}
+.frise .barres button.tous{display:grid!important;grid-template-rows:1fr auto!important;place-items:stretch!important;gap:4px!important}
+/* Notes des joueurs */
+.notes-joueurs{margin-top:28px}
+.notes-joueurs h3{margin:0 0 4px}
+.notes-joueurs>p{max-width:900px;margin:0 0 12px}
+table.notes{width:100%;border-collapse:collapse;font-size:15px}
+table.notes th{text-align:left;font-weight:500;color:var(--ink2);font-size:14px;padding:8px 10px;border-bottom:1px solid var(--line2)}
+table.notes td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.notes tr:hover td{background:var(--card)}
+table.notes .qui{white-space:nowrap}
+table.notes .qui .dot{display:inline-block;margin-right:8px}
+table.notes td.nj{white-space:nowrap;width:120px}
+table.notes td.nj b{font:500 20px var(--f-txt);color:var(--q);font-variant-numeric:tabular-nums;margin-right:8px}
+
+table.notes td.nj.vide{color:var(--ink2)}
+table.notes .det{font-size:14px;color:var(--ink2)}
+table.notes .det .erreurs{display:block;color:var(--ink)}
+table.notes .det .jeu{display:block}
+table.notes .det .ico-sort{vertical-align:-3px;margin-right:3px}
+@media(max-width:820px){table.notes .det,table.notes th:nth-child(5){display:none}table.notes td.nj{width:auto}table.notes td.nj span{display:none}}
+table.notes .det .nom-sort,table.notes .det a{display:inline;margin:0}
+
+table.notes{width:auto;min-width:min(640px,100%)}
+table.notes td.nj{width:96px;text-align:center}
+table.notes th:nth-child(n+3){text-align:center}
+table.notes .cercle{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--q,var(--line2));color:var(--q,var(--ink2));font:500 16px var(--f-txt);font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--q,transparent) 10%,transparent)}
+table.notes td:last-child .cercle{width:46px;height:46px;font-size:18px;border-width:3px}
+table.notes td{padding:6px 10px}
+@media(max-width:820px){table.notes td.nj{width:auto}table.notes .cercle{width:34px;height:34px;font-size:14px}}
+table.notes span.cercle{box-sizing:border-box;flex:none;line-height:1}
+table.notes td.nj span.cercle{display:inline-grid!important;width:40px;height:40px}
+table.notes td.nj:last-child span.cercle{width:46px;height:46px}
+@media(max-width:820px){table.notes td.nj span.cercle{width:34px;height:34px}}
+table.notes span.cercle{color:color-mix(in srgb,var(--q,#9aa49d) 70%,#fff)}
+/* Carte des dissipations */
+.meca-carte.dissip{grid-column:1/-1}
+.dissip-chiffres{display:flex;flex-wrap:wrap;gap:0;margin:10px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dissip-chiffres>div{flex:1 1 110px;padding:8px 14px;border-left:1px solid var(--line)}
+.dissip-chiffres>div:first-child{border-left:0;padding-left:0}
+.dissip-chiffres dt{color:var(--ink2);font-size:13.5px}
+.dissip-chiffres dd{margin:2px 0 0;font:500 22px var(--f-txt);font-variant-numeric:tabular-nums}
+.dissip-chiffres dd small{font-size:13px;color:var(--ink2)}
+.dissip-chiffres dd.ko{color:#f18a59}
+.meca-carte h5{font:16px var(--f-titre);margin:12px 0 6px;color:var(--ink)}
+.dissipeurs li{grid-template-columns:minmax(0,1fr) 40px minmax(120px,1.4fr) 110px!important}
+.dissipeurs .part{position:relative;height:8px;background:var(--card);border-radius:2px}
+.dissipeurs .part i{position:absolute;inset:0 auto 0 0;background:var(--teal);border-radius:2px}
+.dissipeurs .part .juste{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold)}
+.mc-pos{grid-column:1/-1;font-size:13px;color:var(--ink2);padding-left:18px}
+.meca-carte:has(.vagues){grid-column:1/-1}
+.vagues{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:8px}
+.vagues figure{margin:0}.vagues svg{width:100%;height:auto;display:block}
+.vagues figcaption{font-size:13px;color:var(--ink2);margin-top:4px;text-align:center}
+.vagues{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.meca-carte.dissip .mc-liste li{grid-template-columns:minmax(0,1fr) 40px minmax(160px,auto)}
+.meca-carte.dissip .mc-liste{max-width:640px}
+
+/* part évitable dans la barre des dégâts subis */
+.bar .fill{position:relative}
+.bar .fill .fill-ev{position:absolute;right:0;top:0;bottom:0;background:var(--sang);border-radius:0 4px 4px 0}
+
+/* durée de vie des vagues d'adds */
+.adds-bars .trk{position:relative}
+.adds-bars .trk .juste{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold)}
+.adds-bars .trk.vide{background:none;color:var(--ink2);font-size:13.5px;height:auto;line-height:1.2}
+
+/* regen mana et consommables des soigneurs */
+.regen-j{margin-bottom:8px}
+.regen-src,.conso-l{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink2);padding:2px 0 0 2px}
+.regen-src span,.conso{display:inline-flex;align-items:center;gap:5px}
+.regen-src b,.conso b{color:var(--ink);font-weight:500}
+.regen-src img,.conso img{border-radius:3px}
+.conso-j{padding:7px 0;border-bottom:1px solid var(--line)}
+.conso-j .lbl{display:inline-flex;gap:8px;align-items:center;margin-bottom:3px}
+.conso.utilise b{color:#7fb6ea}
 </style>
 </head>
 <body>
@@ -539,9 +632,9 @@ body *{text-transform:none!important}
     Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids, portraits des boss et icônes des sorts : Blizzard Entertainment (portraits via Warcraft Logs). Infobulles : Wowhead. Emblème E original. Polices Marcellus et Alegreya Sans sous licence SIL Open Font License.
   </footer>
 </div>
-<script src="donnees.js?v=mxrcc4h2"></script>
-<script src="placements.js?v=mxrcc4h2"></script>
-<script src="guides.js?v=mxrcc4h2"></script>
-<script src="app.js?v=mxrcc4h2"></script>
+<script src="donnees.js?v=mxrek5oq"></script>
+<script src="placements.js?v=mxrek5oq"></script>
+<script src="guides.js?v=mxrek5oq"></script>
+<script src="app.js?v=mxrek5oq"></script>
 </body>
 </html>

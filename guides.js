@@ -370,17 +370,21 @@ window.GUIDES = [
 (function () {
   const A = {
     "bandalar": [
+      { capacite: "Entangling Roots", regle: "dissipation", delai: 4, classes: ["Priest", "Paladin"], titre: "Dissipations d'Entangling Roots", conseil: "Magie : prêtres et paladins, tout de suite (Heaven's Wrath suit)." },
+      { capacite: "Force of Nature", regle: "adds", source: "Treant", nombre: 7, delai: 40, titre: "Tréants : prise par les tanks et vitesse de nettoyage", conseil: "Les tréants arrivent un par un pendant une dizaine de secondes et visent d'abord les soigneurs : le tank d'adds les récupère dès leur apparition et les ramène sur le boss, et le raid les tue en zone. Objectif : la vague entière morte moins de 40 s après le premier tréant, bien avant l'invocation suivante." },
       { capacite: "Wild Slash", regle: "hors_tank", titre: "Wild Slash sur un non-tank", conseil: "Le frontal (15 m) ne doit toucher que le tank : rester derrière Bandalar, le tank le garde dos au raid." },
       { capacite: "Heaven's Wrath", regle: "anormal", facteur: 2, titre: "Heaven's Wrath : trop près des autres", conseil: "Les trois marqués sortent du groupe et s'écartent aussi entre eux : deux éclairs qui se chevauchent tuent." },
       { capacite: "Thorns Aura", regle: "volume", titre: "Thorns Aura (dégâts renvoyés)", conseil: "Bandalar renvoie une partie des coups au corps à corps : soins réguliers sur la mêlée et le tank." },
       { capacite: "Entangling Roots", regle: "anormal", facteur: 2, titre: "Entangling Roots dissipées trop tard", conseil: "Dissiper les cinq racines tout de suite : elles infligent des dégâts tant qu'elles restent." }
     ],
     "old-gloomlurker": [
+      { capacite: "Beseech the Mists", regle: "adds", source: "Mist-Forgotten Horror", nombre: 1, delai: 20, sansCoups: true, titre: "Mist-Forgotten Horror : temps pour la tuer", conseil: "Tant qu'elle vit, l'horreur canalise Writhing Agony sur tout le raid : la trouver, l'annoncer et la tuer en moins de 20 s, loin du boss (Renewing Fog le soigne si elle est près de lui)." },
       { capacite: "Gruesome Wail", regle: "anormal", facteur: 2.5, titre: "Gruesome Wail : distance trop près", conseil: "Le cri touche tout le monde à moins de 30 m : distance et soigneurs restent au-delà, seule la mêlée l'encaisse." },
       { capacite: "Mournful Blow", regle: "hors_tank", titre: "Mournful Blow sur un non-tank", conseil: "Coup de tank avec recul : personne d'autre devant le boss." },
       { capacite: "Writhing Agony", regle: "volume", titre: "Writhing Agony (horreurs laissées en vie)", conseil: "Chaque seconde d'horreur en vie coûte des dégâts à tout le raid : la trouver et la tuer en priorité." }
     ],
     "sylvestris-dusksong": [
+      { capacite: "Ruination", regle: "dissipation", delai: 5, classes: ["Mage", "Druid"], titre: "Dissipations de Ruination", conseil: "Malédiction qui explose au bout de 10 s : mages et druides la retirent vite." },
       { capacite: "Rain of Arrows", regle: "evitable", titre: "Restés sous Rain of Arrows", conseil: "La zone tombe sur un joueur : en sortir aussitôt." },
       { capacite: "Ruination", regle: "volume", titre: "Ruination", conseil: "Dégâts du Stormwraith : en retirer le plus possible (dissipation) et soigner le reste." },
       { capacite: "Lightning Aura", regle: "anormal", facteur: 2, titre: "Trop longtemps dans Lightning Aura", conseil: "L'aura du Stormwraith touche à 10 m : seule la mêlée qui le frappe y reste." },
@@ -390,12 +394,15 @@ window.GUIDES = [
     ],
     "ancient-of-decay": [
       { capacite: "Spore Explosion", alias: ["Putrefaction"], regle: "evitable", titre: "Touchés par les champignons", conseil: "S'éloigner d'un champignon qui commence son incantation ; pendant Putrefaction, bouger tous ensemble vers une zone propre." },
+      { capacite: "Mycosis", regle: "dissipation", delai: 6, classes: ["Priest", "Paladin", "Shaman"], titre: "Dissipations de Mycosis", conseil: "Maladie qui tue en quelques secondes : le joueur va au bord de la zone propre, puis prêtres, paladins ou chamans la retirent aussitôt (la flaque de champignons reste là où il se tient)." },
       { capacite: "Mycosis", regle: "anormal", facteur: 2, titre: "Mycosis gardé trop longtemps", conseil: "Sortir du raid vers le bord prévu, puis se faire dissiper vite. Sont listés ceux qui en ont pris plus du double de la normale." },
       { capacite: "Rotting Breath", regle: "hors_tank", titre: "Rotting Breath sur un non-tank", conseil: "Le souffle réduit les soins reçus de 25 % : personne devant le boss." },
       { capacite: "Putrid Strike", regle: "hors_tank", titre: "Putrid Strike sur un non-tank", conseil: "Frappe de tank : un autre joueur touché signale une perte d'aggro." },
       { capacite: "Breath of Decay", regle: "hors_tank", titre: "Breath of Decay sur un non-tank", conseil: "Frontal de tank ; le tank touché passe la main à l'autre." }
     ],
     "time-lost-battalion": [
+      { capacite: "Fel Kindling", regle: "dissipation", delai: 5, classes: ["Priest", "Paladin"], titre: "Dissipations de Fel Kindling", conseil: "Magie : prêtres et paladins, vite, car le feu brûle aussi les voisins." },
+      { capacite: "Curse of the Mountain", regle: "dissipation", delai: 4, classes: ["Mage", "Druid"], titre: "Dissipations de Curse of the Mountain", conseil: "Malédiction qui enracine, souvent juste avant un rocher : mages et druides." },
       { capacite: "Fel Fire", regle: "evitable", titre: "Debout dans le feu (Fel Fire)", conseil: "Le porteur de Chaos Brand s'écarte sur le côté ; le tank sort le boss des flammes." },
       { capacite: "Boulder Toss", regle: "evitable", titre: "Touchés par Boulder Toss", conseil: "Ne jamais rester dans l'axe de Basaltus ; s'écarter dès l'incantation." },
       { capacite: "Chaotic Attack", regle: "anormal", facteur: 2, titre: "Chaotic Attack : trop groupés", conseil: "Pendant Metamorphosis, garder 10 m entre chaque joueur." },
@@ -412,7 +419,9 @@ window.GUIDES = [
       { capacite: "Boiling Scream", regle: "volume", titre: "Boiling Scream", conseil: "Inévitable : un temps de recharge de soins par cri." }
     ],
     "kathris-the-haunted": [
-      { capacite: "Shriek", regle: "evitable", titre: "Touchés par Shriek (non interrompu)", conseil: "Shriek doit être interrompu à chaque fois : s'il touche le raid, c'est une interruption manquée." },
+      { capacite: "Soul Rip", regle: "eloignement", distMin: 40, groupe: 12, eclat: "Fractured Soul", ecart: 7, titre: "Soul Rip : placement des ciblés", conseil: "À la fin des 5 s, l'âme apparaît là où on se tient : être à plus de 40 m de Kathris, packés avec les autres ciblés (moins de 12 m du centre du groupe) pour que les fantômes sortent ensemble, mais à 7 m les uns des autres : en se détachant, chaque âme blesse tout le monde dans 7 m (Fractured Soul)." },
+      { capacite: "Tortured Mind", regle: "dissipation", delai: 5, classes: ["Mage", "Druid"], titre: "Dissipations de Tortured Mind", conseil: "Malédiction : contrôle mental au bout de 12 s. Mages et druides la retirent, si possible en moins de 5 s." },
+      { capacite: "Shriek", regle: "interruption", titre: "Interruptions de Shriek", conseil: "Chaque Shriek qui passe blesse tout le raid, le réduit au silence 6 s et pose Tortured Mind : rotation d'interruptions fixée avant le pull, avec un remplaçant si le premier est en recharge." },
       { capacite: "Tortured Mind", regle: "anormal", facteur: 2, titre: "Tortured Mind retiré trop tard", conseil: "Décurser en priorité : au bout de 12 s, c'est le contrôle mental." },
       { capacite: "Shrouding Bolt", regle: "hors_tank", titre: "Shrouding Bolt sur un non-tank", conseil: "Le trait est pour le tank (changement à chaque trait) : un autre joueur touché signale une perte d'aggro." },
       { capacite: "Malady", regle: "volume", titre: "Malady (âmes arrivées jusqu'à Kathris)", conseil: "Chaque âme qui atteint Kathris ajoute une charge de Malady à tout le raid : tuer ou étourdir les âmes avant." },
@@ -430,6 +439,9 @@ window.GUIDES = [
       { capacite: "Lunar Cascade", regle: "volume", titre: "Lunar Cascade", conseil: "Inévitable : raid au maximum avant, et se placer pour que le recul ne pousse pas dans une étoile." }
     ],
     "elder-minderel": [
+      { capacite: "Enfeeble", regle: "dissipation", delai: 5, classes: ["Mage", "Druid"], titre: "Dissipations d'Enfeeble", conseil: "Malédiction qui explose au bout de 10 s." },
+      { capacite: "Bloom", regle: "dissipation", delai: 6, classes: ["Druid", "Shaman", "Paladin"], titre: "Dissipations de Bloom", conseil: "Poison : druides, chamans et paladins." },
+      { capacite: "Wither", regle: "dissipation", delai: 6, classes: ["Priest", "Shaman", "Paladin"], titre: "Dissipations de Wither", conseil: "Maladie : prêtres, chamans et paladins." },
       { capacite: "Cyclonic Winds", alias: ["Cyclone"], regle: "evitable", titre: "Pris dans Cyclone", conseil: "Se placer d'avance hors de la ligne ; le cyclone fait l'aller et le retour." },
       { capacite: "Lucent Beam", regle: "evitable", titre: "Debout dans Lucent Beam", conseil: "Sortir des rayons des chasseresses." },
       { capacite: "Lunar Rage", regle: "evitable", titre: "Restés près de Lunar Rage", conseil: "La mêlée quitte la chasseresse pendant sa canalisation." },
@@ -470,6 +482,7 @@ window.GUIDES = [
       { capacite: "Crushing Waters", regle: "volume", titre: "Crushing Waters (bulles d'eau)", conseil: "La bulle reste après la mort du totem : la casser tout de suite, soigneur prisonnier en premier." }
     ],
     "khalith-the-dreadspinner": [
+      { capacite: "Ruinous Blight", regle: "dissipation", delai: 6, classes: ["Druid", "Shaman", "Paladin"], titre: "Dissipations de Ruinous Blight", conseil: "Poison : druides, chamans et paladins, sans laisser le tank sans soins." },
       { capacite: "Dreadful Pierce", regle: "hors_tank", titre: "Dreadful Pierce sur un non-tank", conseil: "Le coup est pour le tank d'Arrax : défensif avant l'impact." },
       { capacite: "Ruinous Blight", regle: "anormal", facteur: 2, titre: "Ruinous Blight gardé trop longtemps", conseil: "Retirer le poison vite, sans laisser le tank sans soigneur." },
       { capacite: "Coiled Gallows", regle: "evitable", titre: "Pris dans une toile (Coiled Gallows)", conseil: "Ne pas marcher dans les toiles au sol ; libérer tout de suite un joueur pris." }
@@ -629,7 +642,12 @@ window.GUIDES = [
 
   const ROLES = { tank: "tank", soins: "soins", distance: "distance", melee: "melee" };
   for (const g of window.GUIDES) {
-    if (A[g.id]) g.analyse = A[g.id];
+    if (A[g.id]) {
+      // Une mécanique suivie en « dissipation » remplace ses autres règles (une seule tuile par débuff).
+      const PRIO = ["dissipation", "interruption"];
+      const dis = new Set(A[g.id].filter((r) => PRIO.includes(r.regle)).map((r) => r.capacite));
+      g.analyse = A[g.id].filter((r) => PRIO.includes(r.regle) || !dis.has(r.capacite));
+    }
     const c = C[g.id];
     if (!c) continue;
     const deja = new Set(g.mecas.map((m) => m.nom));
