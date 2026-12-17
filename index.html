@@ -7,7 +7,7 @@
 <script>const whTooltips={colorLinks:false,iconizeLinks:false,renameLinks:false};</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* Thème « Forever » : sarcelle abyssale (carte ancienne), bronze et or (médaillon), ivoire (lettrage). */
 :root{
@@ -294,6 +294,174 @@ table.cmp td:last-child{width:26%}
 .carte-boss .res{font-weight:700;font-size:15px;color:#f6dfa6}.carte-boss .res.kill{color:#0aac23}
 ul.coups{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}ul.coups li{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:5px 10px;border-radius:6px;background:rgba(6,23,30,.45)}ul.coups li b{margin-left:auto}
 .fiche-erreurs{margin:6px 0 0;padding-left:20px;display:grid;gap:4px;color:var(--ink2);font-size:14px}.fiche-erreurs li::marker{color:#dc3c3d}
+
+/* ───────── Refonte « journal de raid » ─────────
+   Pierre d'Hyjal (ardoise bleu-vert), parchemin, bronze patiné. Une seule chose spectaculaire : la tête de boss
+   et ses barres de vie. Le reste est calme : peu de cadres, pas de pastilles, pas de majuscules d'étiquette. */
+:root{
+  --bg:#131d21; --card:#1a262b; --card2:#1f2d33; --line:#2b3b40; --line2:#3a4c51;
+  --ink:#ecdfc4; --ink2:#9aa49d; --gold:#c9a25e; --bronze:#94733f; --teal:#3fa39d; --teal-d:#245e5a; --sang:#a3352a;
+  --f-titre:"Marcellus","Trajan Pro",Georgia,serif; --f-txt:"Alegreya Sans","Gill Sans",sans-serif;
+}
+body{font:16px/1.5 var(--f-txt);background:var(--bg)}
+.wrap{max-width:min(1720px,96vw);padding:18px 24px 64px}
+.langue-barre{top:14px;right:24px}
+h1,h2,h3,h4{font-weight:400}
+/* En-tête compact */
+.top{gap:16px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap}
+.top .logo{width:52px;height:52px;filter:none}
+.top .titre h1{font:26px/1.1 var(--f-titre);color:var(--ink)}
+.top .titre p{margin:2px 0 0;color:var(--ink2);font-size:15px}
+.soirees{margin-left:auto;display:flex;gap:2px;margin-right:110px}
+.soirees button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink2);font:500 15px var(--f-txt);padding:6px 10px;cursor:pointer}
+.soirees button:hover{color:var(--ink)}
+.soirees button.on{color:var(--ink);border-bottom-color:var(--gold)}
+/* Mise en page : journal à gauche */
+.page{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+.journal{position:sticky;top:16px;display:grid;gap:18px}
+.journal h3{margin:0 0 6px}
+.journal h3 button{background:none;border:0;padding:0;color:var(--gold);font:19px var(--f-titre);cursor:pointer;text-align:left}
+.journal ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.journal li button{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;background:none;border:0;border-left:2px solid transparent;padding:5px 8px;color:var(--ink);font:15.5px var(--f-txt);cursor:pointer;text-align:left}
+.journal li button:hover{background:var(--card)}
+.journal li.on button{background:var(--card);border-left-color:var(--gold)}
+.journal .pic{width:30px;height:30px;border-radius:50%;border:1px solid var(--bronze);object-fit:cover;background:var(--card2);box-shadow:none;margin:0}
+.journal .pic.resume{background:radial-gradient(circle,var(--gold) 0 3px,transparent 4px),var(--card2)}
+.journal .pic.livre{border-style:dashed}
+.journal .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.journal .res{font-size:13.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.journal .res.tue{color:#5cc06a}
+.journal li.guides{margin-top:4px}
+/* Tête de boss : l'image du raid, la vie du boss */
+.banniere{border:0;border-radius:6px;min-height:0;padding:26px 28px 20px}
+.banniere::before{display:none}
+.clou{display:none}
+.banniere.tete .ident{display:flex;align-items:center;gap:20px;position:relative;z-index:1}
+.banniere .portrait.grand{float:none;width:88px;height:88px;margin:0;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(19,29,33,.85),0 0 0 5px var(--bronze)}
+.banniere h2{font:34px/1.1 var(--f-titre);color:var(--ink)}
+.banniere .resume{margin:6px 0 0;color:var(--ink);opacity:.86;font-size:17px}
+.banniere .resume sup{font-size:.6em}
+.frise{grid-template-columns:auto minmax(0,1fr);margin-top:22px;gap:4px 18px;align-items:end}
+.frise .tous{height:auto;min-width:0;align-self:end;padding:6px 12px;border-radius:3px;border:1px solid var(--line2);background:rgba(19,29,33,.6);font:500 14.5px var(--f-txt);color:var(--ink2)}
+.frise .tous.on{color:var(--ink);border-color:var(--gold);background:rgba(19,29,33,.85)}
+.frise .barres{height:96px;gap:5px}
+.frise .barres button{flex:1 0 22px;max-width:46px;font:500 13px var(--f-txt);color:var(--ink2)}
+.frise .col{border-radius:2px;border:1px solid rgba(201,162,94,.35);background:rgba(19,29,33,.75);align-items:flex-end;justify-content:center}
+.frise .col i{background:linear-gradient(var(--sang),#7a241c);opacity:1;border-radius:0}
+.frise .kill .col{border-color:#5cc06a;background:rgba(40,80,45,.55)}
+.frise .col .ok{position:absolute;inset:auto 0 calc(50% - 10px);text-align:center;color:#8fe39a;font-size:16px}
+.frise button.on .col{border:2px solid var(--gold);box-shadow:none}
+.frise button.on .lib{color:var(--ink)}
+.frise .kill .lib{color:#8fe39a}
+.frise-info{margin:6px 0 0;font-size:14.5px;color:var(--ink2)}
+.frise-info .nav{margin:0 10px 0 0}
+.frise-info .nav button{border-radius:3px;padding:0 9px;font-size:16px;line-height:1.5}
+.credit{font-size:11.5px;opacity:.7}
+/* Onglets : du texte souligné, sans boîte */
+.onglets-boss{position:static;background:none;backdrop-filter:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:20px 0 22px;gap:22px}
+.onglets-boss button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 0;margin-bottom:-1px;font:500 16px var(--f-txt);color:var(--ink2)}
+.onglets-boss button:hover{background:none;color:var(--ink)}
+.onglets-boss button.on{background:none;color:var(--ink);border-bottom-color:var(--gold)}
+.onglets-boss .nb{background:none;color:var(--ink2);padding:0;min-width:0;font-weight:500}
+/* Chiffres clés : une ligne de registre, pas des cartes */
+.kpis,.kpis.six{display:flex;flex-wrap:wrap;gap:0;margin:0 0 26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi{flex:1 1 150px;background:none;border:0;border-radius:0;box-shadow:none;padding:14px 18px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi>span:first-child{color:var(--ink2);font-size:14.5px;text-transform:none;letter-spacing:0}
+.kpi b{font:30px/1.15 var(--f-titre);display:block;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi small,.kpi .sous{color:var(--ink2);font-size:14px}
+.kpi.clic{cursor:pointer}.kpi.clic:hover b,.kpi.on b{color:var(--gold)}
+/* Cartes : moins de cadres, des surfaces plates */
+.carte{background:var(--card);border:0;border-radius:6px;box-shadow:none}
+.carte h3,section h3{font:21px var(--f-titre);color:var(--ink);text-transform:none;letter-spacing:0}
+h4{font:18px var(--f-titre);text-transform:none;letter-spacing:0}
+/* Essais en liste, pas en tuiles */
+.pulls{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+.pull{display:grid;grid-template-columns:110px 120px 1fr minmax(120px,260px) auto;align-items:center;gap:16px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:10px 4px}
+.pull::before{display:none}
+.pull:hover{background:var(--card)}
+.pull header .n{font:16px var(--f-titre);color:var(--ink);letter-spacing:0;text-transform:none}
+.pull .pv{font:20px var(--f-titre);margin:0}
+.pull .meta{margin:0;color:var(--ink2)}
+.pull .barre{margin:0;height:6px;border-radius:0;background:var(--card2)}
+.pull .barre i{background:var(--teal);border-radius:0}
+.pull .tags{margin:0}
+.tag{border:0;background:none;padding:0;color:var(--ink2);font-size:13.5px;border-radius:0}
+.tag.or{color:var(--gold)}
+/* En-tête de mécaniques et cartes d'erreurs */
+.qentete,.qgrille{border-radius:6px}
+.qtuile{border-radius:4px}
+.qqual,.qentete .titre,.mc-titre{text-transform:none;letter-spacing:0}
+.meca-carte{border-radius:4px;border-top:0;border-right:0;border-bottom:0}
+.tm{border-radius:2px;text-transform:none;letter-spacing:0}
+table.cmp thead th{text-transform:none;letter-spacing:0;font-size:14px}
+.ec{border-radius:3px}
+.chip{border-radius:3px}
+.diff{display:none}
+.selecteur{display:none}
+.tnav{display:none}
+.statut{display:none}
+@media(max-width:980px){
+  .page{grid-template-columns:1fr}
+  .journal{position:static;grid-auto-flow:row}
+  .journal ol{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;gap:4px}
+  .journal li button{grid-template-columns:26px auto auto;border-left:0;border-bottom:2px solid transparent}
+  .journal li.on button{border-bottom-color:var(--gold)}
+  .soirees{margin:6px 0 0;width:100%}
+  .pull{grid-template-columns:80px 1fr auto}.pull .barre,.pull .meta{display:none}
+  .banniere h2{font-size:26px}.banniere .portrait.grand{width:64px;height:64px}
+}
+
+/* Refonte, suite : chiffres en Alegreya (les chiffres de Marcellus se lisent mal), pas de majuscules d'étiquette */
+body *{text-transform:none!important}
+.qqual,.fiche h4,.compo h4,table.cmp thead th,.langue-barre{letter-spacing:0!important}
+.kpi b,.pull .pv,.ctx b,.mc-val,table.cmp td b{font-family:var(--f-txt)!important;font-weight:500;font-variant-numeric:tabular-nums lining-nums}
+.kpi b{font-size:32px;font-weight:500}
+.pull header .n{font:500 16px var(--f-txt)}
+.pull .pv{font-size:20px}
+.kpi.on{outline:0;border-color:var(--line);background:none}
+.banniere .resume{font-size:17px}
+/* Composition : listes de noms colorés par classe, pas de pastilles */
+.compo{background:none;padding:0}
+.compo h4{font:18px var(--f-titre)!important;color:var(--ink)!important;margin:0 0 6px}
+.compo .chip{border:0;background:none;padding:1px 0;margin-right:14px;font-size:15px}
+.compo .chip .dot{width:7px;height:7px}
+/* En-tête de mécaniques : une liste sobre, la qualité portée par la couleur du mot */
+.qentete{background:none;border:0;padding:0;box-shadow:none}
+.qgrille{gap:8px}
+.qtuile{background:var(--card);border:0;border-left:3px solid var(--q);box-shadow:none;border-radius:0 4px 4px 0;display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto auto;column-gap:12px;text-align:left;padding:10px 12px;align-items:center}
+.qtuile::before,.qtuile::after{display:none!important}
+.qtuile .qicone{grid-row:1/4;width:40px;height:40px;margin:0;border-radius:4px;box-shadow:none;border:1px solid var(--line2)}
+.qtuile .qicone img{border-radius:3px}
+.qtuile .qnom{font:500 15.5px var(--f-txt);margin:0}
+.qtuile .qqual{font:500 14px var(--f-txt);margin:0}
+.qtuile .qdet{font-size:13px;margin:0;color:var(--ink2)}
+.qtuile.neutre{border-left-style:dashed}
+/* Cartes d'erreurs : plates, types de mécanique en texte */
+.meca-carte{background:var(--card2);border:0!important;border-radius:4px}
+.tm{background:none!important;border:0!important;padding:0!important;font-weight:500;color:var(--gold)}
+.tm.ev{color:#e9b44c}
+.mc-liste li{background:none!important;border-bottom:1px solid var(--line)}
+.kpi.on,.kpi.clic.on{border:0!important;border-left:1px solid var(--line)!important;box-shadow:none!important;outline:0!important;background:none!important}
+.kpi.on:first-child{border-left:0!important}
+.pullhead .n{font:19px var(--f-titre)!important;letter-spacing:0!important;color:var(--ink)}
+.qgrille{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.page>*{min-width:0}
+@media(max-width:980px){.journal ol{max-width:100%}.kpi{flex-basis:45%}.kpi:nth-child(odd){border-left:0;padding-left:0}.top .titre{flex:1}.soirees{margin-right:0}}
+@media(max-width:980px){.journal{display:block;width:100%;overflow:hidden}.journal section{min-width:0}.journal ol{display:flex;overflow-x:auto;scrollbar-width:thin}.journal li{flex:none}}
+/* Sélecteurs restants : texte, pas de boîtes */
+.mesures,.filtres{display:flex;flex-wrap:wrap;gap:4px 20px;padding:0;border:0;border-radius:0;background:none;margin:0 0 16px}
+.mesures button,.filtres button{border:0!important;border-bottom:2px solid transparent!important;border-radius:0;background:none!important;padding:6px 0;font:500 15.5px var(--f-txt);color:var(--ink2)}
+.mesures button.on,.filtres button.on{color:var(--ink);border-bottom-color:var(--gold)!important}
+.filtres .dot{width:6px;height:6px}
+.bar .role{border:0;background:none;padding:0;color:var(--ink2);font-size:13px}
+.fiche-roles>div{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0}
+.fiche-roles h4{font:18px var(--f-titre)!important;color:var(--ink)!important}
+.fiche-roles ul{font-size:15px}
+.fiche-mecas li{border-radius:3px}
+.schema{border:0;border-radius:4px;background:var(--card2)}
+.fiche h4{font:19px var(--f-titre)!important;color:var(--ink)!important;margin:18px 0 8px!important}
+.fiche .kicker{letter-spacing:0;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -359,23 +527,21 @@ ul.coups{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}ul.coups 
   </g>
 </svg>
 
-    <div class="sep"></div>
-    <div>
-      <h1><em>Rapports</em> de raid</h1>
-      <div class="muted">Analyses Warcraft Logs de la guilde, saison WoW Forever.</div>
-    </div>
+    <div class="titre"><h1>Rapports de raid</h1><p>Les soirées de la guilde, boss par boss, lues dans Warcraft Logs.</p></div>
+    <nav class="soirees" id="soirees" aria-label="Soirées"></nav>
   </header>
-  <div class="statut">Soirée :<span id="soirees" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
-  <div class="filtres" id="raids"></div>
-  <nav class="tnav" id="vues"></nav>
-  <div id="vue"></div>
+  <div class="page">
+    <aside class="journal" id="raids" aria-label="Raids et boss"></aside>
+    <main id="vue"></main>
+  </div>
+  <span id="vues" hidden></span>
   <footer>
-    Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids, portraits des boss et icônes des sorts : Blizzard Entertainment (portraits via Warcraft Logs). Infobulles : Wowhead. Emblème E original. Polices Cinzel et Inter sous licence SIL Open Font License.
+    Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids, portraits des boss et icônes des sorts : Blizzard Entertainment (portraits via Warcraft Logs). Infobulles : Wowhead. Emblème E original. Polices Marcellus et Alegreya Sans sous licence SIL Open Font License.
   </footer>
 </div>
-<script src="donnees.js?v=mxqpt5ru"></script>
-<script src="placements.js?v=mxqpt5ru"></script>
-<script src="guides.js?v=mxqpt5ru"></script>
-<script src="app.js?v=mxqpt5ru"></script>
+<script src="donnees.js?v=mxrcc4h2"></script>
+<script src="placements.js?v=mxrcc4h2"></script>
+<script src="guides.js?v=mxrcc4h2"></script>
+<script src="app.js?v=mxrcc4h2"></script>
 </body>
 </html>
