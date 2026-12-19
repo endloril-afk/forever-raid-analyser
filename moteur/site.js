@@ -49,6 +49,7 @@ export function makeSite(dossier) {
     await copyFile(new URL("app.js", MODELE), path.join(dossierSite, "app.js"));
     await copyFile(new URL("guides.js", MODELE), path.join(dossierSite, "guides.js"));
     await copyFile(new URL("placements.js", MODELE), path.join(dossierSite, "placements.js"));
+    await copyFile(new URL("jeu.js", MODELE), path.join(dossierSite, "jeu.js"));
     await writeFile(path.join(dossierSite, "donnees.js"), `window.SOIREES = ${JSON.stringify(soirees)};\n`);
     await writeFile(path.join(dossierSite, ".nojekyll"), "");
     await portraits();
