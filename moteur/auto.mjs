@@ -13,6 +13,7 @@ import { makeClient } from "./wcl.js";
 import { construireRaids } from "./recap.js";
 import { chargerTop } from "./top.js";
 import { makeSite } from "./site.js";
+import { chargerJeuRef } from "./jeu.js";
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)); // dossier moteur/ du dépôt
 const RACINE = path.resolve(ICI, ".."); // racine du dépôt = racine du site GitHub Pages
@@ -98,6 +99,7 @@ async function quotaOk() {
 async function analyser(code) {
   const liste = await construireRaids(wcl, code, {
     coupureWipe: 4,
+    jeu: true,
     top: (enc, diff, compo) => chargerTop(wcl, enc, diff, DOSSIER_TOP, compo),
   });
   await site.ajouter(liste);
@@ -105,8 +107,54 @@ async function analyser(code) {
   return liste;
 }
 
+// Références de jeu des meilleurs joueurs, pour chaque spé vue dans nos raids (cache 8 jours).
+// Calculées petit à petit, dans la limite du quota : au plus « max » nouvelles par passage.
+async function referencesJeu(raids, { forcer = false, max = 8 } = {}) {
+  const cibles = new Map();
+  for (const r of raids) for (const b of r.bosses) {
+    if (!b.enc || !b.diffId) continue;
+    const groupes = {};
+    for (const p of b.pulls) for (const j of p.detail?.joueurs || []) {
+      if (!j.spe || !j.classe || !p.detail?.jeu?.[j.nom]) continue;
+      const k = `${b.enc}|${b.diffId}|${j.classe}|${j.spe}`;
+      (groupes[k] ||= { enc: b.enc, diff: b.diffId, classe: j.classe, spe: j.spe, role: j.role, ilvls: [] }).ilvls.push(j.ilvl || 0);
+    }
+    for (const [k, g] of Object.entries(groupes)) cibles.set(k, g);
+  }
+  let faits = 0;
+  for (const g of cibles.values()) {
+    const fichier = path.join(DOSSIER_TOP, `jeu-${g.enc}-${g.diff}-${g.classe}-${g.spe}.json`.replace(/\s+/g, ""));
+    const deja = await lireJson(fichier, null);
+    if (!forcer && deja && Date.now() - deja.date < (+process.env.RR_TOP_VALIDITE_JOURS || 3) * 864e5) continue;
+    if (faits >= max) break;
+    if (!(await quotaOk())) { log("Quota trop bas : références de jeu reportées."); break; }
+    const il = g.ilvls.filter(Boolean).sort((a, b) => a - b);
+    try {
+      const ref = await chargerJeuRef(wcl, { ...g, ilvl: il.length ? il[il.length >> 1] : null }, DOSSIER_TOP, { forcer: true });
+      log(`Référence de jeu ${g.classe} ${g.spe} (boss ${g.enc}) : ${ref?.n ?? 0} joueurs.`);
+      faits++;
+    } catch (e) { log(`Référence de jeu ${g.classe} ${g.spe} :`, e.message); }
+  }
+  return faits;
+}
+
+// Toutes les références en cache, regroupées pour le site (window.REFS_JEU).
+async function ecrireReferences() {
+  const out = {};
+  try {
+    for (const f of await readdir(DOSSIER_TOP)) {
+      if (!f.startsWith("jeu-")) continue;
+      const r = await lireJson(path.join(DOSSIER_TOP, f), null);
+      if (r) out[`${r.enc}|${r.diff}|${r.classe}|${r.spe}`] = r;
+    }
+  } catch {}
+  await writeFile(path.join(TRAVAIL, "site", "references.js"), "window.REFS_JEU = " + JSON.stringify(out) + ";\n");
+  return Object.keys(out).length;
+}
+
 // Copie le site généré (moteur/site) à la racine du dépôt, servie par GitHub Pages.
 async function publierLocal() {
+  await ecrireReferences().catch((e) => log("Références :", e.message));
   const src = path.join(TRAVAIL, "site");
   for (const e of await readdir(src)) await cp(path.join(src, e), path.join(RACINE, e), { recursive: true });
 }
@@ -132,8 +180,10 @@ async function scan() {
     try { await analyser(r.code); etat.rapports[r.code] = r.endTime; fait++; }
     catch (e) { log(`Échec ${r.code} :`, e.message); }
   }
+  const nRef = await referencesJeu(Object.values(await lireJson(FICHIER_RAIDS, {}))).catch(() => 0);
+  if (nRef && !fait) fait = -1;
   const emp = await empreinteModeles().catch(() => null);
-  if (!fait && emp && emp !== etat.modeles) { await site.generer(); fait = -1; log("Modèles du site modifiés : site régénéré."); }
+  if (fait === -1 || (!fait && emp && emp !== etat.modeles)) { await site.generer(); fait = -1; log("Site régénéré (modèles ou références de jeu)."); }
   if (fait) await publierLocal();
   if (emp) etat.modeles = emp;
   etat.dernierScan = new Date().toISOString();
@@ -145,6 +195,7 @@ async function scan() {
 // avec la composition de notre dernier passage. Elles restent valables jusqu'au mercredi suivant.
 async function top() {
   const raids = Object.values(await lireJson(FICHIER_RAIDS, {}));
+  const recentsJeu = raids.filter((r) => r.debut > Date.now() - 30 * 864e5);
   const recents = raids.filter((r) => r.debut > Date.now() - 30 * 864e5).sort((a, b) => a.debut - b.debut);
   const cibles = new Map();
   for (const r of recents) for (const b of r.bosses) if (b.enc && b.diffId) cibles.set(`${b.enc}-${b.diffId}`, b);
@@ -154,6 +205,9 @@ async function top() {
     try { const t = await chargerTop(wcl, b.enc, b.diffId, DOSSIER_TOP, b.compo, { forcer: true }); log(`Top ${b.nom} : ${t?.n ?? 0} kills de référence.`); }
     catch (e) { log(`Top ${b.nom} :`, e.message); }
   }
+  // Références de jeu des meilleurs joueurs pour chaque spé de la guilde (le reste au fil des passages).
+  const n = await referencesJeu(recentsJeu, { forcer: true, max: 60 }).catch(() => 0);
+  if (n) { await site.generer(); await publierLocal(); }
 }
 
 const [mode = "scan", arg] = process.argv.slice(2);
