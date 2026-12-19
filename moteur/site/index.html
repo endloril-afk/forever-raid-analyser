@@ -576,6 +576,17 @@ table.nd-pulls .n{text-align:right;font-variant-numeric:tabular-nums;white-space
 table.notes tr:hover td table.nd-pulls td{background:none}
 table.notes tr.note-det .nd,table.notes tr.note-det .nd *{white-space:normal}
 table.notes tr.note-det .nd .n{white-space:nowrap}
+
+/* analyse de la spé */
+.spe{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
+.spe h5{font:500 15px var(--f-txt);color:var(--gold);margin:0 0 6px}
+.spe-resume{margin:0 0 6px;color:var(--ink)}
+.spe-bloc{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line2);background:var(--card)}
+.spe-bloc.ko{border-left-color:var(--sang)}
+.spe-bloc.ok{border-left-color:var(--teal)}
+.spe-bloc ul{margin:4px 0 0;padding-left:18px}
+.spe-bloc li{margin:3px 0}
+table.spe-sorts tr.util td{color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -656,6 +667,8 @@ table.notes tr.note-det .nd .n{white-space:nowrap}
 <script src="donnees.js?v=__VERSION__"></script>
 <script src="placements.js?v=__VERSION__"></script>
 <script src="guides.js?v=__VERSION__"></script>
+<script src="references.js?v=__VERSION__"></script>
+<script src="jeu.js?v=__VERSION__"></script>
 <script src="app.js?v=__VERSION__"></script>
 </body>
 </html>
