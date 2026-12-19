@@ -238,7 +238,7 @@ function vueRecap(r,s){
   </section>
 
 
-  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom)}))),"Notes des joueurs sur la soirée")}`,
+  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom}))),"Notes des joueurs sur la soirée")}`,
   joueurs:`${vueMesure(r.recap,r.coupureWipe)}
   <section class="carte"><h3>Tableau complet</h3><div class="muted small">Tous les combats de boss de la soirée. Cliquer sur une colonne pour trier.</div>
     <div class="tw"><table><thead><tr>${cols.map(([k,l])=>`<th class="${k==="nom"||k==="role"?"":"n"}" onclick="etat.tri='${k}';rendre()">${l}${tri===k?" ▾":""}</th>`).join("")}</tr></thead>
@@ -321,36 +321,87 @@ const qualiteNote=n=>NOTES.find(q=>n>=q.min);
 const borne=x=>Math.max(0,Math.min(100,x));
 function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
   const J=new Map();
-  for(const {p,guide} of liste){const D=p.detail;if(!D)continue;
+  const plusieursBoss=new Set(liste.map(x=>x.boss).filter(Boolean)).size>1;
+  for(const {p,guide,boss} of liste){const D=p.detail;if(!D)continue;
     const pen={},raisons={};
     for(const rg of ((guide&&guide.analyse)||[]).filter(r=>POIDS_ERREUR[r.regle]))
       for(const e of erreursPull(D,rg)){pen[e.nom]=(pen[e.nom]||0)+(POIDS_ERREUR[rg.regle]||6);(raisons[e.nom]||={})[rg.capacite]=((raisons[e.nom]||{})[rg.capacite]||0)+1;}
     const morts={};(D.mortsListe||[]).filter(m=>m.comptee).forEach(m=>{morts[m.nom]=(morts[m.nom]||0)+1;pen[m.nom]=(pen[m.nom]||0)+POIDS_MORT;});
     for(const j of D.joueurs){
-      const x=J.get(j.nom)||{nom:j.nom,classe:j.classe,role:j.role,strat:[],actif:[],parse:[],raisons:{},morts:0};
+      const x=J.get(j.nom)||{nom:j.nom,classe:j.classe,role:j.role,strat:[],actif:[],parse:[],raisons:{},morts:0,pulls:[]};
       x.strat.push(borne(100-(pen[j.nom]||0)));
       const act=j.role==="Soins"?j.actifS:j.actifD; if(act!=null) x.actif.push(act);
-      if(D.parse&&D.parse[j.nom]!=null) x.parse.push(D.parse[j.nom]);
+      const prs=D.parse&&D.parse[j.nom]!=null?D.parse[j.nom]:null;
+      if(prs!=null) x.parse.push(prs);
+      // Détail de chaque pull, pour le panneau qui explique la note.
+      const dur=p.d||D.duree||1;
+      x.pulls.push({lib:(plusieursBoss&&boss?boss+", ":"")+"pull "+p.num,kill:p.kill,pv:p.pv,d:dur,role:j.role,
+        debit:j.role==="Soins"?(j.soins||0)/dur:(j.degats||0)/dur,act,parse:prs,
+        strat:borne(100-(pen[j.nom]||0)),raisons:{...(raisons[j.nom]||{})},morts:morts[j.nom]||0});
       for(const [c,n] of Object.entries(raisons[j.nom]||{})) x.raisons[c]=(x.raisons[c]||0)+n;
       x.morts+=morts[j.nom]||0; J.set(j.nom,x);}
   }
   const moy=t=>t.length?t.reduce((s,v)=>s+v,0)/t.length:null;
   return [...J.values()].map(x=>{
     const act=moy(x.actif), parse=moy(x.parse);
-    const actNote=act==null?null:borne(x.role==="Soins"?(act-.3)/.55*100:(act-.5)/.45*100);
-    const part=x.role==="DPS"?.7:x.role==="Soins"?.6:.5;
+    const B=BAREME_ACT(x.role),actNote=act==null?null:borne((act-B.zero)/(B.cent-B.zero)*100);
+    const part=partParse(x.role);
     const gameplay=parse!=null&&actNote!=null?part*parse+(1-part)*actNote:parse!=null?parse:actNote;
     return {...x,strat:moy(x.strat),nbPulls:x.strat.length,act,parse,gameplay};
   }).sort((a,b)=>(b.strat+(b.gameplay??b.strat))-(a.strat+(a.gameplay??a.strat)));
 }
+// Barème de l'activité (temps passé à lancer des sorts) converti en note sur 100.
+const BAREME_ACT=r=>r==="Soins"?{zero:.3,cent:.85}:{zero:.5,cent:.95};
+const partParse=r=>r==="DPS"?.7:r==="Soins"?.6:.5;
+const pc=v=>v==null?"—":fr(100*v,0)+"\u00a0%";
+function detailGameplay(x){
+  const B=BAREME_ACT(x.role),part=partParse(x.role),unite=x.role==="Soins"?"HPS":"DPS";
+  const actNote=x.act==null?null:borne((x.act-B.zero)/(B.cent-B.zero)*100);
+  const formule=x.parse!=null&&actNote!=null
+    ? `<b>${fr(x.gameplay,0)}</b> = ${fr(part*100,0)} % × classement <b>${fr(x.parse,0)}</b> + ${fr((1-part)*100,0)} % × activité <b>${fr(actNote,0)}</b>`
+    : x.parse!=null?`<b>${fr(x.gameplay,0)}</b> = classement seul (activité non relevée)`
+    : actNote!=null?`<b>${fr(x.gameplay,0)}</b> = activité seule (aucun kill classé sur ces pulls)`:"Pas assez de données.";
+  // Lecture rapide : ce qui tire la note vers le bas.
+  const pistes=[];
+  if(actNote!=null&&actNote<60) pistes.push(`Activité basse (${pc(x.act)} du combat à lancer des sorts) : temps perdu en déplacements, sans cible, à attendre, ou mort avant la fin.`);
+  if(x.parse!=null&&x.parse<40&&(actNote==null||actNote>=60)) pistes.push(`Tu lances beaucoup mais tes sorts rapportent moins que ceux des autres ${x.classe?CLASSES_FR[x.classe]||x.classe:"joueurs"} de ta spé sur ce boss : rotation, choix des sorts, stuff ou buffs reçus.`);
+  if(x.parse!=null&&x.parse>=75) pistes.push(`Classement haut : ton ${unite} fait partie des meilleurs de ta spé sur ce boss.`);
+  if(actNote!=null&&actNote>=90) pistes.push(`Activité excellente : presque aucun temps mort.`);
+  const lignes=x.pulls.map(q=>{const an=q.act==null?null:borne((q.act-B.zero)/(B.cent-B.zero)*100);
+    return `<tr><td>${q.lib}</td><td class="muted">${q.kill?"kill":fr(q.pv,0)+" % restants"}, ${mmss(q.d)}</td><td class="n">${big(q.debit)}</td><td class="n">${pc(q.act)}<small class="muted"> → ${an==null?"—":fr(an,0)}</small></td><td class="n">${q.parse==null?`<span class="muted" title="Warcraft Logs ne classe que les kills">—</span>`:fr(q.parse,0)}</td></tr>`;}).join("");
+  return `<div class="nd">
+    <div class="nd-formule">${formule}</div>
+    <div class="nd-grille">
+      <div><h5>Classement Warcraft Logs</h5><p>Ton ${unite} comparé à tous les joueurs de ta classe et ta spé sur le même boss, sur les kills classés par Warcraft Logs : ${x.parse!=null?`<b>${fr(x.parse,0)}</b> veut dire que tu fais mieux que ${fr(x.parse,0)} % d'entre eux`:"aucun kill classé dans la sélection"}. ${x.parse!=null?`Compte pour ${fr(part*100,0)}\u00a0% de la note${x.role==="Tank"?" (moins pour un tank, dont le DPS n'est pas le premier rôle)":""}.`:"Warcraft Logs ne classe que les kills : sans kill, la note repose sur l'activité seule."}</p></div>
+      <div><h5>Activité</h5><p>Part du combat passée à lancer des sorts : <b>${pc(x.act)}</b> en moyenne. Barème ${x.role==="Soins"?"soigneur":"DPS et tank"} : ${pc(B.zero)} vaut 0, ${pc(B.cent)} vaut 100${actNote!=null?`, donc <b>${fr(actNote,0)}</b>`:""}. ${x.parse!=null?`Compte pour ${fr((1-part)*100,0)}\u00a0% de la note.`:"Ici, c'est toute la note."}</p></div>
+    </div>
+    ${pistes.length?`<ul class="nd-pistes">${pistes.map(t=>`<li>${t}</li>`).join("")}</ul>`:""}
+    <table class="nd-pulls"><thead><tr><th>Pull</th><th>Issue</th><th class="n">${unite}</th><th class="n">Activité → note</th><th class="n">Classement</th></tr></thead><tbody>${lignes}</tbody></table>
+  </div>`;
+}
+function detailStrat(x){
+  const lignes=x.pulls.map(q=>{const r=Object.entries(q.raisons).map(([c,n])=>`${n>1?n+"× ":""}${c}`);if(q.morts)r.push(`${q.morts>1?q.morts+" morts":"mort"} (−${POIDS_MORT*q.morts})`);
+    return `<tr><td>${q.lib}</td><td class="n"><b>${fr(q.strat,0)}</b></td><td>${r.length?r.join(", "):`<span class="muted">aucune erreur relevée</span>`}</td></tr>`;}).join("");
+  return `<div class="nd"><div class="nd-formule"><b>${fr(x.strat,0)}</b> = moyenne des notes de strat de chaque pull (100, moins les erreurs du pull)</div>
+    <table class="nd-pulls"><thead><tr><th>Pull</th><th class="n">Strat</th><th>Erreurs comptées</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
+}
+function ouvrirNote(td,quoi){
+  const tr=td.closest("tr"),det=tr.nextElementSibling,deja=!det.hidden&&det.dataset.quoi===quoi;
+  tr.parentElement.querySelectorAll("tr.note-det").forEach(t=>{t.hidden=true;});
+  tr.parentElement.querySelectorAll("td.nj.ouvert").forEach(t=>t.classList.remove("ouvert"));
+  if(deja) return;
+  det.dataset.quoi=quoi; det.firstElementChild.innerHTML=det.dataset[quoi]?decodeURIComponent(det.dataset[quoi]):"";
+  det.hidden=false; td.classList.add("ouvert");
+}
 function blocNotes(liste,titre){
   const L=notesJoueurs(liste); if(!L.length) return "";
-  const cellule=n=>{if(n==null)return `<td class="nj vide"><span class="cercle">—</span></td>`;const q=qualiteNote(n);return `<td class="nj"><span class="cercle" style="--q:${q.c}" title="${q.nom}">${fr(n,0)}</span></td>`;};
+  const cellule=(n,quoi)=>{if(n==null)return `<td class="nj vide"><span class="cercle">—</span></td>`;const q=qualiteNote(n);return `<td class="nj${quoi?" cliquable":""}"${quoi?` onclick="ouvrirNote(this,'${quoi}')" title="Voir le détail"`:""}><span class="cercle" style="--q:${q.c}" title="${q.nom}">${fr(n,0)}</span></td>`;};
   const moyenne=x=>x.gameplay==null?x.strat:(x.strat+x.gameplay)/2;
   return `<section class="notes-joueurs"><h3>${titre}</h3>
     <p class="muted small">Strat : 100 par pull, moins ${POIDS_ERREUR.evitable} par mécanique évitable prise, ${POIDS_ERREUR.hors_tank} par frappe de tank prise hors tank, ${POIDS_ERREUR.anormal} par débuff gardé trop longtemps ou placement trop serré, ${POIDS_MORT} par mort comptée. Gameplay : classement Warcraft Logs de la spé sur les kills, et temps d'activité sur tous les pulls. Note : moyenne des deux. Couleurs : qualité d'objet, de Médiocre à Légendaire. Le détail des erreurs est dans l'onglet Mécaniques.</p>
     <table class="notes"><thead><tr><th>Joueur</th><th>Rôle</th><th>Strat</th><th>Gameplay</th><th>Note</th></tr></thead>
-    <tbody>${L.map(x=>`<tr><td class="qui">${nom(x)}</td><td class="muted">${x.role}</td>${cellule(x.strat)}${cellule(x.gameplay)}${cellule(moyenne(x))}</tr>`).join("")}</tbody></table></section>`;
+    <tbody>${L.map(x=>`<tr><td class="qui">${nom(x)}</td><td class="muted">${x.role}</td>${cellule(x.strat,"s")}${cellule(x.gameplay,x.gameplay==null?null:"g")}${cellule(moyenne(x))}</tr><tr class="note-det" hidden data-s="${encodeURIComponent(detailStrat(x))}" data-g="${encodeURIComponent(x.gameplay==null?"":detailGameplay(x))}"><td colspan="5"></td></tr>`).join("")}</tbody></table>
+    <p class="muted small">Cliquez sur une note de strat ou de gameplay pour voir son détail.</p></section>`;
 }
 function vueBoss(r,s){
   const b=r.bosses[etat.b];

@@ -555,6 +555,27 @@ table.notes span.cercle{color:color-mix(in srgb,var(--q,#9aa49d) 70%,#fff)}
 .conso-j{padding:7px 0;border-bottom:1px solid var(--line)}
 .conso-j .lbl{display:inline-flex;gap:8px;align-items:center;margin-bottom:3px}
 .conso.utilise b{color:#7fb6ea}
+
+/* détail d'une note (clic sur la note) */
+table.notes td.nj.cliquable{cursor:pointer}
+table.notes td.nj.cliquable:hover .cercle,table.notes td.nj.ouvert .cercle{box-shadow:0 0 0 2px var(--gold)}
+table.notes tr.note-det>td{background:var(--card2);padding:14px 16px 16px;border-bottom:1px solid var(--line2)}
+table.notes tr.note-det:hover>td{background:var(--card2)}
+.nd{font-size:14.5px;line-height:1.5;color:var(--ink)}
+.nd-formule{font-size:16px;margin-bottom:10px}
+.nd-formule b{color:var(--gold);font-weight:600}
+.nd-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 24px;margin-bottom:6px}
+.nd h5{margin:0 0 3px;font:500 14px var(--f-txt);color:var(--ink2)}
+.nd p{margin:0;color:var(--ink)}
+.nd-pistes{margin:8px 0 10px;padding-left:18px;color:var(--ink)}
+.nd-pistes li{margin:2px 0}
+table.nd-pulls{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.nd-pulls th{font-weight:500;color:var(--ink2);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line2)}
+table.nd-pulls td{padding:5px 8px;border-bottom:1px solid var(--line)}
+table.nd-pulls .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.notes tr:hover td table.nd-pulls td{background:none}
+table.notes tr.note-det .nd,table.notes tr.note-det .nd *{white-space:normal}
+table.notes tr.note-det .nd .n{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -632,9 +653,9 @@ table.notes span.cercle{color:color-mix(in srgb,var(--q,#9aa49d) 70%,#fff)}
     Site de fans non officiel, non affilié à Blizzard Entertainment et non approuvé par elle. World of Warcraft® et Warcraft® sont des marques ou des marques déposées de Blizzard Entertainment, Inc., aux États-Unis et/ou dans d'autres pays. Données : Warcraft Logs. Images des raids, portraits des boss et icônes des sorts : Blizzard Entertainment (portraits via Warcraft Logs). Infobulles : Wowhead. Emblème E original. Polices Marcellus et Alegreya Sans sous licence SIL Open Font License.
   </footer>
 </div>
-<script src="donnees.js?v=mxucuhw1"></script>
-<script src="placements.js?v=mxucuhw1"></script>
-<script src="guides.js?v=mxucuhw1"></script>
-<script src="app.js?v=mxucuhw1"></script>
+<script src="donnees.js?v=mxuh40yt"></script>
+<script src="placements.js?v=mxuh40yt"></script>
+<script src="guides.js?v=mxuh40yt"></script>
+<script src="app.js?v=mxuh40yt"></script>
 </body>
 </html>
