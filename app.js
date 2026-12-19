@@ -238,7 +238,7 @@ function vueRecap(r,s){
   </section>
 
 
-  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom}))),"Notes des joueurs sur la soirée")}`,
+  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom,enc:b.enc,diff:b.diffId}))),"Notes des joueurs sur la soirée")}`,
   joueurs:`${vueMesure(r.recap,r.coupureWipe)}
   <section class="carte"><h3>Tableau complet</h3><div class="muted small">Tous les combats de boss de la soirée. Cliquer sur une colonne pour trier.</div>
     <div class="tw"><table><thead><tr>${cols.map(([k,l])=>`<th class="${k==="nom"||k==="role"?"":"n"}" onclick="etat.tri='${k}';rendre()">${l}${tri===k?" ▾":""}</th>`).join("")}</tr></thead>
@@ -322,13 +322,13 @@ const borne=x=>Math.max(0,Math.min(100,x));
 function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
   const J=new Map();
   const plusieursBoss=new Set(liste.map(x=>x.boss).filter(Boolean)).size>1;
-  for(const {p,guide,boss} of liste){const D=p.detail;if(!D)continue;
+  for(const {p,guide,boss,enc,diff} of liste){const D=p.detail;if(!D)continue;
     const pen={},raisons={};
     for(const rg of ((guide&&guide.analyse)||[]).filter(r=>POIDS_ERREUR[r.regle]))
       for(const e of erreursPull(D,rg)){pen[e.nom]=(pen[e.nom]||0)+(POIDS_ERREUR[rg.regle]||6);(raisons[e.nom]||={})[rg.capacite]=((raisons[e.nom]||{})[rg.capacite]||0)+1;}
     const morts={};(D.mortsListe||[]).filter(m=>m.comptee).forEach(m=>{morts[m.nom]=(morts[m.nom]||0)+1;pen[m.nom]=(pen[m.nom]||0)+POIDS_MORT;});
     for(const j of D.joueurs){
-      const x=J.get(j.nom)||{nom:j.nom,classe:j.classe,role:j.role,strat:[],actif:[],parse:[],raisons:{},morts:0,pulls:[]};
+      const x=J.get(j.nom)||{nom:j.nom,classe:j.classe,spe:j.spe,role:j.role,strat:[],actif:[],parse:[],raisons:{},morts:0,pulls:[]};
       x.strat.push(borne(100-(pen[j.nom]||0)));
       const act=j.role==="Soins"?j.actifS:j.actifD; if(act!=null) x.actif.push(act);
       const prs=D.parse&&D.parse[j.nom]!=null?D.parse[j.nom]:null;
@@ -337,7 +337,8 @@ function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
       const dur=p.d||D.duree||1;
       x.pulls.push({lib:(plusieursBoss&&boss?boss+", ":"")+"pull "+p.num,kill:p.kill,pv:p.pv,d:dur,role:j.role,
         debit:j.role==="Soins"?(j.soins||0)/dur:(j.degats||0)/dur,act,parse:prs,
-        strat:borne(100-(pen[j.nom]||0)),raisons:{...(raisons[j.nom]||{})},morts:morts[j.nom]||0});
+        strat:borne(100-(pen[j.nom]||0)),raisons:{...(raisons[j.nom]||{})},morts:morts[j.nom]||0,
+        jeu:D.jeu?.[j.nom],enc,diff,spe:j.spe});
       for(const [c,n] of Object.entries(raisons[j.nom]||{})) x.raisons[c]=(x.raisons[c]||0)+n;
       x.morts+=morts[j.nom]||0; J.set(j.nom,x);}
   }
@@ -377,6 +378,7 @@ function detailGameplay(x){
     </div>
     ${pistes.length?`<ul class="nd-pistes">${pistes.map(t=>`<li>${t}</li>`).join("")}</ul>`:""}
     <table class="nd-pulls"><thead><tr><th>Pull</th><th>Issue</th><th class="n">${unite}</th><th class="n">Activité → note</th><th class="n">Classement</th></tr></thead><tbody>${lignes}</tbody></table>
+    ${window.analyseSpe?window.analyseSpe(x):""}
   </div>`;
 }
 function detailStrat(x){
@@ -662,7 +664,7 @@ function vuePull(r,b,p,g){
     <div ${kp("subis")}><span>Dégâts subis</span><b>${big(D.subis)}</b><div class="sous">${sousSubis(D,T)}</div></div>
   </div>
 
-  ${blocNotes([{p,guide:G}],"Notes des joueurs sur ce pull")}`,
+  ${blocNotes([{p,guide:G,enc:b.enc,diff:b.diffId}],"Notes des joueurs sur ce pull")}`,
   mecas:G&&G.analyse?enteteQualite(G,[p],b.pulls,b.top)+(blocMecas(G,[p])||""):"",
   top:blocTop(b),
   joueurs:vueMesure(D,r.coupureWipe),
@@ -693,7 +695,7 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
     <div class="barre"><i style="width:${100-p.pv}%"></i></div>
     ${p.tags.length?`<div class="tags">${p.tags.map(x=>`<span class="tag${x!=="Reset"?" or":""}">${x}</span>`).join("")}</div>`:""}
   </article>`).join("")}</section>
-  ${blocNotes(b.pulls.map(p=>({p,guide:G})),"Notes des joueurs sur ce boss")}`,
+  ${blocNotes(b.pulls.map(p=>({p,guide:G,enc:b.enc,diff:b.diffId})),"Notes des joueurs sur ce boss")}`,
   mecas:G&&G.analyse?enteteQualite(G,b.pulls,b.pulls,b.top)+(blocMecas(G,b.pulls)||""):"",
   top:blocTop(b),
   joueurs:ds.length?vueMesure(agreger(ds),r.coupureWipe):"",
