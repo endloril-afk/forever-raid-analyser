@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { jeuDuCombat } from "./jeu.js";
 
 // Capacités suivies par les fiches de boss (guides.js, partagé avec le site).
 function chargerGuides() {
@@ -37,7 +38,7 @@ export function resumerPull(t, fight, roles, coupureWipe) {
   const j = (e) => {
     if (!joueurs.has(e.name)) {
       const spe = (e.icon || "").split("-")[1] || "";
-      joueurs.set(e.name, { nom: e.name, classe: e.type, spe, degats: 0, soins: 0, surSoins: 0, subis: 0, evites: 0, morts: 0 });
+      joueurs.set(e.name, { nom: e.name, classe: e.type, spe, ilvl: e.itemLevel || undefined, degats: 0, soins: 0, surSoins: 0, subis: 0, evites: 0, morts: 0 });
     }
     return joueurs.get(e.name);
   };
@@ -200,7 +201,7 @@ function zoneDuBoss(nom) {
   return g ? g.raid : null;
 }
 
-export async function construireRaids(wcl, code, { coupureWipe = 4, top = null } = {}) {
+export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, jeu = false } = {}) {
   const report = await wcl.fetchReport(code);
   const fights = (report.fights || []).filter(estBossDeRaid);
   if (!fights.length) throw new Error(`Aucun combat de boss de raid dans le rapport ${code}.`);
@@ -394,9 +395,12 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null }
   // Soutien des soigneurs : mana récupéré par source (événements de ressource « mana ») et consommables
   // (auras de type élixir, flacon, nourriture au pull ; potions et runes de mana pendant le combat).
   const soutien = {};
+  const jeuParFight = {};
   try {
     const qa = await wcl.gql(`query { reportData { report(code: "${code}") { masterData { abilities { gameID name icon } } } } }`);
     const AB = Object.fromEntries((qa.reportData?.report?.masterData?.abilities || []).map((x) => [x.gameID, x]));
+    // Jeu de chaque joueur (sorts, rangs, procs, entretien) : seulement à la demande (moteur automatique).
+    if (jeu) for (const f of fights) { try { const r = await jeuDuCombat(wcl, code, f, AB, acteurs, tables[f.id]); if (r) jeuParFight[f.id] = r; } catch {} }
     for (const f of fights) {
       try {
         const r = (await wcl.gql(`query { reportData { report(code: "${code}") {
@@ -443,6 +447,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null }
       if (eloign[f.id]) detail.eloign = eloign[f.id];
       if (adds[f.id]) detail.adds = adds[f.id];
       if (interr[f.id]) detail.interr = interr[f.id];
+      if (jeuParFight[f.id]) detail.jeu = jeuParFight[f.id];
       if (soutien[f.id]) detail.soutien = Object.fromEntries(Object.entries(soutien[f.id]).filter(([nom]) => detail.joueurs.some((j) => j.nom === nom && j.role === "Soins")));
       details.push(detail);
       const cle = `${f.encounterID}-${f.difficulty}`;
