@@ -8,6 +8,7 @@ import { readFile, writeFile, mkdir, cp, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import { makeClient } from "./wcl.js";
 import { construireRaids } from "./recap.js";
 import { chargerTop } from "./top.js";
@@ -110,6 +111,14 @@ async function publierLocal() {
   for (const e of await readdir(src)) await cp(path.join(src, e), path.join(RACINE, e), { recursive: true });
 }
 
+// Empreinte des modèles du site (moteur/site) : quand l'extension envoie une nouvelle version,
+// le site est régénéré même sans nouveau rapport.
+async function empreinteModeles() {
+  const h = createHash("sha1");
+  for (const f of (await readdir(path.join(ICI, "site"))).sort()) h.update(f).update(await readFile(path.join(ICI, "site", f)));
+  return h.digest("hex");
+}
+
 async function scan() {
   const etat = await lireJson(FICHIER_ETAT, { rapports: {} });
   const limite = Date.now() - JOURS_MAX * 864e5;
@@ -123,10 +132,13 @@ async function scan() {
     try { await analyser(r.code); etat.rapports[r.code] = r.endTime; fait++; }
     catch (e) { log(`Échec ${r.code} :`, e.message); }
   }
+  const emp = await empreinteModeles().catch(() => null);
+  if (!fait && emp && emp !== etat.modeles) { await site.generer(); fait = -1; log("Modèles du site modifiés : site régénéré."); }
   if (fait) await publierLocal();
+  if (emp) etat.modeles = emp;
   etat.dernierScan = new Date().toISOString();
   await writeFile(FICHIER_ETAT, JSON.stringify(etat, null, 1));
-  log(fait ? `${fait} rapport(s) ajouté(s) ou mis à jour.` : "Rien de nouveau.");
+  log(fait > 0 ? `${fait} rapport(s) ajouté(s) ou mis à jour.` : fait ? "Site régénéré avec les nouveaux modèles." : "Rien de nouveau.");
 }
 
 // Mercredi matin : références du top recalculées pour chaque boss que la guilde a joué ces 30 derniers jours,
