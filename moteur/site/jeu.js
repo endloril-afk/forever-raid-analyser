@@ -39,7 +39,7 @@ window.FICHES_JEU = {
   // Fiches courtes pour les DPS (procs et entretien) ; la comparaison avec les meilleurs vaut pour toutes les spés.
   "Mage-*": { procs: { "Clearcasting": { bons: ["Fireball", "Frostbolt", "Arcane Missiles", "Pyroblast", "Arcane Explosion", "Blizzard", "Flamestrike"], conseil: "Clearcasting (Arcane Concentration) : sur le sort le plus cher de la rotation." }, "Presence of Mind": { bons: ["Pyroblast", "Fireball", "Frostbolt"], conseil: "Presence of Mind avec un gros sort à incantation." } } },
   "Warlock-*": { procs: { "Shadow Trance": { bons: ["Shadow Bolt"], conseil: "Shadow Trance (Nightfall) : Shadow Bolt instantané, à lancer avant qu'il expire." } } },
-  "Shaman-Elemental": { procs: { "Clearcasting": { bons: ["Lightning Bolt", "Chain Lightning"], conseil: "Clearcasting (Elemental Focus) : sur Lightning Bolt ou Chain Lightning." } }, entretien: { "Lightning Shield": 0.5 } },
+  "Shaman-Elemental": { procs: { "Clearcasting": { bons: ["Lightning Bolt", "Chain Lightning"], conseil: "Clearcasting (Elemental Focus) : sur Lightning Bolt ou Chain Lightning." } } },
   "Druid-Balance": { procs: { "Clearcasting": { bons: ["Starfire", "Wrath", "Moonfire", "Hurricane", "Insect Swarm"], conseil: "Clearcasting : sur Starfire de préférence." } }, entretien: { "Moonkin Form": 0.9 } },
   "Rogue-*": { entretien: { "Slice and Dice": 0.8 } },
   "Warrior-*": { entretien: { "Battle Shout": 0.9 } },
@@ -126,7 +126,7 @@ window.FICHES_JEU = {
     for (const [nom, cible] of Object.entries(F?.entretien || {})) {
       const u = moi.entretien[nom] ?? 0, R = ref?.entretien?.[nom];
       const txt = `<b>${nom}</b> actif ${pct(u)} du combat${R != null ? ` (les meilleurs : ${pct(R)})` : ""}`;
-      if (u < Math.min(cible, (R ?? cible)) - 0.1) points.push(`${txt}. À garder actif en permanence.`); else bons.push(txt);
+      if (u < Math.min(cible, (R ?? cible)) - 0.1) points.push(`${txt}. ${R != null && R < cible ? "Les meilleurs le gardent plus longtemps." : "À garder actif en permanence."}`); else bons.push(txt);
     }
     // Sorts à éviter.
     for (const [nom, pourquoi] of Object.entries(F?.eviter || {})) {
