@@ -56,6 +56,7 @@ export function makeSite(dossier) {
   }
 
   return {
+    generer,
     async ajouter(liste) {
       const raids = await lire();
       const L = Array.isArray(liste) ? liste : [liste];
