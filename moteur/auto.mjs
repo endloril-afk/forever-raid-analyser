@@ -20,7 +20,7 @@ const FICHIER_ETAT = path.join(ICI, "etat.json");
 const TRAVAIL = path.join(ICI, "travail");
 const FICHIER_RAIDS = path.join(TRAVAIL, "donnees", "raids.json");
 const DOSSIER_TOP = path.join(ICI, "cache", "top");
-const RAIDS = new Set(["Hyjal Summit", "Barrow Deeps", "The Barrow Deeps", "Onyxia's Lair"]);
+const RAIDS = new Set(["Hyjal Summit", "Barrow Deeps", "The Barrow Deeps", "Onyxia's Lair", "Onyxia"]);
 const SOURCES = (process.env.RR_SOURCES || "user:262942,guild:838054,user:959374").split(",").map((s) => s.trim().split(":")).filter(([t, id]) => /^(user|guild)$/.test(t) && +id);
 const JOURS_MAX = +(process.env.RR_JOURS_MAX || 10); // rapports plus anciens ignorés
 const QUOTA_MIN = 150; // on s'arrête avant d'épuiser le quota horaire
