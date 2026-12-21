@@ -234,6 +234,31 @@ window.GUIDES = [
       { nom: "Chilling Blade", type: "tank", note: "DoT glace cumulable sur le tank." }
     ]
   },
+  {
+    id: "council-of-thorns", raid: "Hyjal Summit", nom: "Council of Thorns", logs: ["Council of Thorns", "Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind"],
+    duree: "5-6 min", difficulte: "4/5", compo: "4 tanks · 4-5 soigneurs",
+    source: "https://www.method.gg/wow-forever/raids/hyjal-summit/council-of-thorns",
+    resume: "Quatre druides qui partagent une seule barre de vie. Chacun renforce les autres à moins de 20 m : un tank par druide, les quatre bien séparés. Les priorités : couper chaque Tranquility de Mave, dissiper vite chez Starsong, nettoyer les tréants de Sendariel et ne jamais taper une cible sous Barkskin.",
+    roles: {
+      tank: ["Un druide chacun, emmené tout de suite à son coin, à plus de 20 m des autres.", "Mave (idéalement un guerrier) : couper chaque Tranquility.", "Baelin : rester presque plein de vie pour chaque Maul, et le garder derrière un pilier (Empowering Roar).", "Starsong : sortir de la flaque laissée par Moonfire une fois dissipé.", "Sendariel (idéalement un paladin) : ramasser les tréants, loin du raid à cause de Hurricane."],
+      soins: ["Un soigneur dédié au tank de Baelin (Maul) et un au tank de Starsong (Starsurge).", "Dissiper tout de suite Mass Insect Swarm (poison) et le Moonfire du tank de Starsong (magie).", "Près de Sendariel, les soins reçus baissent de 15 % : prévoir ses temps de recharge.", "Sortir de Hurricane immédiatement."],
+      distance: ["Rester au centre, hors de portée des auras.", "Chasseurs : Tranquilizing Shot sur Tiger's Fury de Baelin.", "Basculer sur les tréants à chaque vague, et changer de cible dès qu'un Barkskin apparaît."],
+      melee: ["Sur Sendariel, mais sortir de Hurricane.", "Couper Tranquility si le tank de Mave ne peut pas.", "Basculer sur les tréants à chaque vague."]
+    },
+    mecas: [
+      { nom: "Tranquility", type: "interrompre", note: "Mave soigne tout le conseil : incantation de 1,5 s environ toutes les 20 s, à couper à chaque fois." },
+      { nom: "Mass Insect Swarm", type: "dissiper", note: "Starsong : poison sur 10 joueurs (moins de toucher, dégâts nature). Druides, chamans, paladins : tout de suite." },
+      { nom: "Moonfire", type: "dissiper", note: "Starsong : gros DoT magique sur le tank. Le dissiper ; il laisse une flaque dont le tank sort." },
+      { nom: "Hurricane", type: "evitable", note: "Sendariel : tempête de 30 s qui fait mal et ralentit. En sortir tout de suite." },
+      { nom: "Force of Nature", type: "adds", note: "Sendariel invoque des tréants toutes les 30-35 s : les ramasser et les tuer en zone avant qu'ils s'accumulent." },
+      { nom: "Barkskin", type: "position", note: "-75 % de dégâts subis 30 s sur un druide ou un tréant : changer de cible." },
+      { nom: "Maul", type: "tank", note: "Baelin, ours : gros coup toutes les 6 s environ. Tank presque plein en permanence." },
+      { nom: "Starsurge", type: "tank", note: "Starsong : gros coup arcane sur le tank, aggravé par son aura." },
+      { nom: "Tiger's Fury", type: "tank", note: "Baelin, chat : +30 % de dégâts physiques. À retirer par Tranquilizing Shot." },
+      { nom: "Emerald Weakness", type: "position", note: "Aura de Sendariel à 20 m : -15 % de soins reçus." },
+      { nom: "Astral Weakness", type: "position", note: "Aura de Starsong à 20 m : dégâts arcane et nature subis augmentés." }
+    ]
+  },
 
   // ───────────────────────── The Barrow Deeps (10 joueurs) ─────────────────────────
   {
@@ -457,6 +482,16 @@ window.GUIDES = [
       { capacite: "Serrated Barb", regle: "volume", titre: "Serrated Barb", conseil: "Gros coup puis saignement sur un joueur au hasard : soins ciblés." },
       { capacite: "Biting Chill", regle: "volume", titre: "Biting Chill", conseil: "Froid léger sur tout le raid : soigner à travers." }
     ],
+    "council-of-thorns": [
+      { capacite: "Tranquility", regle: "interruption", titre: "Interruptions de Tranquility", conseil: "Chaque Tranquility qui passe remonte la barre de vie commune : le tank de Mave coupe, avec un ou deux remplaçants désignés avant le pull." },
+      { capacite: "Mass Insect Swarm", regle: "dissipation", delai: 4, classes: ["Druid", "Shaman", "Paladin"], titre: "Dissipations de Mass Insect Swarm", conseil: "Poison sur 10 joueurs : druides, chamans et paladins le retirent tout de suite." },
+      { capacite: "Moonfire", regle: "dissipation", delai: 4, classes: ["Priest", "Paladin"], titre: "Dissipations de Moonfire", conseil: "Magie sur le tank de Starsong : à retirer vite, puis le tank sort de la flaque." },
+      { capacite: "Hurricane", regle: "evitable", titre: "Restés dans Hurricane", conseil: "Sortir dès la première seconde : la tempête ralentit, chaque pas compte. Le tank de Sendariel le garde loin du raid." },
+      { capacite: "Force of Nature", regle: "adds", source: "Treant", nombre: 3, delai: 30, titre: "Tréants : prise et nettoyage", conseil: "Les tréants de Sendariel arrivent toutes les 30-35 s et ne s'arrêtent jamais : le tank les ramasse, le raid les tue en zone avant la vague suivante, et personne ne les laisse atteindre les soigneurs." },
+      { capacite: "Maul", alias: ["Rake", "Rip"], regle: "hors_tank", titre: "Coups de Baelin sur un non-tank", conseil: "Baelin ne doit taper que son tank : un autre joueur touché signale une perte d'aggro." },
+      { capacite: "Starsurge", regle: "hors_tank", titre: "Starsurge sur un non-tank", conseil: "Le coup est pour le tank de Starsong : un autre joueur touché signale une perte d'aggro." },
+      { capacite: "Arcane Wrath", alias: ["Sunfire"], regle: "volume", titre: "Sorts de Starsong et de Mave", conseil: "Dégâts réguliers sur les cibles des deux lanceuses : rester hors de leurs auras et soigner leurs tanks." }
+    ],
     "well-of-sorrow": [
       { capacite: "Violent Swell", regle: "evitable", titre: "Violent Swell : personne au corps à corps", conseil: "Il suffit d'un joueur au corps à corps en permanence (le tank ne quitte jamais le boss) pour ne jamais le déclencher." },
       { capacite: "Power Overwhelming", regle: "volume", titre: "Power Overwhelming (charges trop hautes)", conseil: "Les impulsions touchent tout le monde à 8 m : rester isolé, et vider ses charges dans une flaque verte quand les soins ne suivent plus." },
@@ -588,6 +623,15 @@ window.GUIDES = [
       roles: { soins: ["Priorité au joueur sous Serrated Barb et aux joueurs pris dans un piège."] },
       erreurs: ["Se tenir près du bord ou de l'entrée pendant Howling Wind.", "Taper pendant Howling Wind.", "Raid trop étalé pour esquiver le cône et le vent."]
     },
+    "council-of-thorns": {
+      mecas: [
+        ["Empowering Roar", "position", "Baelin en ours : +10 % de dégâts pour les druides proches, cumulable. Bloqué par la ligne de vue : derrière un pilier."],
+        ["Lunar Guidance", "position", "Aura de Mave : +15 % de dégâts pour les autres druides à 20 m."],
+        ["Savage Guidance", "position", "Aura de Baelin : -5 % de dégâts subis pour les druides à 20 m."]
+      ],
+      roles: { tank: ["Après sa forme d'ours, Baelin est étourdi 10 s et prend 25 % de dégâts en plus : l'annoncer, c'est la fenêtre de dégâts."] },
+      erreurs: ["Deux druides à moins de 20 m l'un de l'autre.", "Tranquility qui passe.", "Tréants qui s'accumulent et finissent sur les soigneurs.", "Taper une cible sous Barkskin.", "Rester dans Hurricane."]
+    },
     "well-of-sorrow": {
       mecas: [
         ["Fel Drenched", "bonus", "Effet d'une flaque verte : retire les charges de Power Overwhelming et en protège 30 s ; une personne par flaque."],
@@ -660,7 +704,7 @@ window.GUIDES = [
 // Portrait de chaque boss : identifiant de rencontre Warcraft Logs (image Blizzard servie par Warcraft Logs).
 (function () {
   const P = { "bandalar": 3337, "old-gloomlurker": 3338, "time-lost-battalion": 3339, "sylvestris-dusksong": 3340, "anara-chillwind": 3341,
-    "elder-minderel": 3342, "tracker-stillwind": 3343, "ancient-of-decay": 3344, "gharalis-the-abyssal": 3345, "kathris-the-haunted": 3346,
+    "elder-minderel": 3342, "tracker-stillwind": 3343, "council-of-thorns": 3347, "ancient-of-decay": 3344, "gharalis-the-abyssal": 3345, "kathris-the-haunted": 3346,
     "well-of-sorrow": 3483, "amethrax": 3484, "elder-tangleclaw": 3486, "khalith-the-dreadspinner": 3489, "chillhowl": 3491, "onyxia": 1084 };
   for (const g of window.GUIDES) if (P[g.id]) g.portrait = P[g.id];
 })();
