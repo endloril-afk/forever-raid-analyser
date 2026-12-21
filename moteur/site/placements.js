@@ -165,6 +165,17 @@ window.PLACEMENTS = {
       { t: "p", r: "D", pts: [[40, 52], [52, 56], [64, 54]] }, { t: "p", r: "H", pts: [[46, 63], [60, 63]] }
     ] }
   ],
+  "council-of-thorns": [
+    { titre: "Placement général", salle: "rond", notes: "Un druide par coin, à plus de 20 m les uns des autres. Baelin derrière un pilier (Empowering Roar). Distance et soigneurs au centre, mêlée sur Sendariel. Les tréants sont ramenés au tank de Sendariel.", el: [
+      { t: "boss", x: 18, y: 18, l: "Mave" }, { t: "p", r: "T", pts: [[24, 22]] }, { t: "ecart", x: 18, y: 18, r: 10 },
+      { t: "boss", x: 82, y: 18, l: "Starsong" }, { t: "p", r: "T", pts: [[76, 22]] }, { t: "ecart", x: 82, y: 18, r: 10 },
+      { t: "rect", x: 72, y: 46, w: 6, h: 6, c: "info", l: "Pilier" },
+      { t: "boss", x: 86, y: 56, l: "Baelin" }, { t: "p", r: "T", pts: [[82, 52]] },
+      { t: "boss", x: 18, y: 56, l: "Sendariel" }, { t: "p", r: "T", pts: [[24, 54]] }, { t: "p", r: "M", pts: [[14, 50], [22, 62]] },
+      { t: "add", x: 32, y: 60, l: "Tréants" }, { t: "fleche", x1: 40, y1: 62, x2: 34, y2: 61, c: "info", l: "" },
+      { t: "p", r: "D", pts: [[42, 30], [50, 28], [58, 30], [46, 40], [56, 40]] }, { t: "p", r: "H", pts: [[44, 48], [56, 48]] }
+    ] }
+  ],
   "well-of-sorrow": [
     { titre: "Placement général", salle: "rond", notes: "Toujours quelqu'un au corps à corps (Violent Swell). Avec Power Overwhelming, écartés de 8 m. Charges trop hautes : passer dans une flaque verte.", el: [
       { t: "boss", x: 50, y: 28, l: "Well of Sorrow" }, { t: "p", r: "T", pts: [[50, 20]] },
