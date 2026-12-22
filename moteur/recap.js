@@ -430,7 +430,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           // Mana venu de la propre classe du joueur (talent, sort sur soi) : noté à part, le site montre surtout ce qui vient des autres et des objets.
           if (e.sourceID === e.targetID && !/^inv_/.test(ab?.icon || "") && !/^(Innervate|Power Infusion|Mana Tide)/.test(nom)) s.soi[nom] = 1;
           // Une utilisation = un objet activé : les gains en plusieurs fois (bijou qui rend du mana pendant 10 s) ne comptent qu'une fois.
-          if (/^inv_/.test(ab?.icon || "") && e.sourceID === e.targetID) {
+          if ((/^inv_/.test(ab?.icon || "") || /^(Restore Mana|.*Mana Potion)/.test(nom)) && e.sourceID === e.targetID) {
             const t0 = (s._dernier ||= {})[nom];
             if (t0 == null || e.timestamp - t0 > 30000) s.utilises[nom] = (s.utilises[nom] || 0) + 1;
             s._dernier[nom] = e.timestamp;
