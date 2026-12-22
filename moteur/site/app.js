@@ -77,7 +77,7 @@ function panneauSoigneurs(R,J){
   const EXT_MANA=/^(Restore Mana|Dark Rune|Demonic Rune|.*Mana Potion|.*Blessing of Wisdom|Judgement of Wisdom|Mana Spring|Mana Tide|Innervate|Hymn of Hope|Vampiric Touch|Replenishment)/;
   const POTION=/^(Restore Mana|.*Mana Potion)/;
   const recus=s=>Object.entries(s.recus||{}).sort((a,b)=>b[1].n-a[1].n).map(([k,x])=>`<span>${tipNom(k,s,icoNom(s.icones[k],16))} <b>×${x.n}</b> <span class="muted">reçu${x.n>1?"s":""} de ${Object.entries(x.de).sort((a,b)=>b[1]-a[1]).map(([q,n])=>`${q==="soi"?"soi-même":q}${Object.keys(x.de).length>1?` (${n})`:""}`).join(", ")}</span></span>`).join("");
-  const SOI_CONNUS=/^(Litany of Light|Illumination|Sanctified Judgement|Seal of Wisdom|Water Shield|Sudden Insight|Second Wind|Spiritual Guidance|Spirit Tap|Evocation|Life Tap|Dark Pact|Soul Leech|Rapture|Clearcasting|Improved Leader of the Pack|Mana Feed)/;
+  const SOI_CONNUS=/^(Litany of Light|Illumination|Sanctified Judgement|Seal of Wisdom|Water Shield|Sudden Insight|Spiritual Guidance|Spirit Tap|Evocation|Life Tap|Dark Pact|Soul Leech|Rapture|Clearcasting|Improved Leader of the Pack|Mana Feed)/;
   const ext=n=>Object.entries(S[n].mana).filter(([k])=>!SOI_CONNUS.test(k)&&(EXT_MANA.test(k)||/^inv_/.test(S[n].icones?.[k]||"")||!(S[n].soi||{})[k]));
   const tot=n=>ext(n).reduce((s,[,v])=>s+v,0);
   const L=[...Hs].sort((a,b)=>tot(b.nom)-tot(a.nom)),mx=Math.max(1,...L.map(j=>tot(j.nom)));
@@ -86,7 +86,7 @@ function panneauSoigneurs(R,J){
       return `<div class="regen-j"><div class="bar"><span class="lbl">${nom(j)}</span><span class="trk"><span class="fill" style="width:${100*tot(j.nom)/mx}%;background:#3f7fc0"></span></span><span class="val">${big(tot(j.nom))}</span></div>
         <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${tipNom(k,s,icoNom(s.icones[k],16))}${POTION.test(k)?` <span class="muted">(potion)</span>`:""} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}${recus(s)}</div></div>`;}).join("")}</div>`;
   h+=`<h3 style="margin-top:18px">Consommables</h3><div class="muted small">Actifs au pull (élixirs, flacons, nourriture) et utilisés pendant le combat (potions, runes). Le nombre indique sur combien de combats.</div>
-    <div class="consos">${L.map(j=>{const s=S[j.nom],pu=Object.entries(s.pull).sort((a,b)=>b[1]-a[1]),ut=Object.entries(s.utilises).filter(([k])=>!SOI_CONNUS.test(k)).sort((a,b)=>b[1]-a[1]);
+    <div class="consos">${L.map(j=>{const s=S[j.nom],pu=Object.entries(s.pull).filter(([k])=>!/^inv_/.test(s.icones[k]||"")||/^inv_(potion|misc_food|drink|misc_fish|scroll|stone|misc_rune|misc_coin|alchemy)/.test(s.icones[k]||"")).sort((a,b)=>b[1]-a[1]),ut=Object.entries(s.utilises).filter(([k])=>!SOI_CONNUS.test(k)).sort((a,b)=>b[1]-a[1]);
       return `<div class="conso-j"><span class="lbl">${nom(j)}</span><div class="conso-l">${pu.map(([k,v])=>`<span class="conso" title="Actif au pull sur ${v} combat${v>1?"s":""} sur ${s.combats}">${tipNom(k,s,icoNom(s.icones[k],16))}<b>${v}/${s.combats}</b></span>`).join("")}${ut.map(([k,v])=>`<span class="conso utilise" title="Utilisé ${v} fois">${tipNom(k,s,icoNom(s.icones[k],16))}<b>×${v}</b></span>`).join("")||(pu.length?"":`<span class="muted small">aucun</span>`)}</div></div>`;}).join("")}</div>`;
   return h;
 }
