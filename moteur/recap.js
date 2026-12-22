@@ -145,6 +145,7 @@ function fusionSoutien(details) {
     y.combats++;
     Object.assign(y.icones, s.icones || {});
     Object.assign(y.ids, s.ids || {});
+    Object.assign((y.soi ||= {}), s.soi || {});
     for (const [k, v] of Object.entries(s.mana || {})) y.mana[k] = (y.mana[k] || 0) + v;
     for (const k of s.pull || []) y.pull[k] = (y.pull[k] || 0) + 1;
     for (const [k, v] of Object.entries(s.utilises || {})) y.utilises[k] = (y.utilises[k] || 0) + v;
@@ -408,7 +409,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           m: events(fightIDs: [${f.id}], dataType: Resources, filterExpression: "resourceChangeType = 0", limit: 10000) { data }
           ci: events(fightIDs: [${f.id}], dataType: CombatantInfo, limit: 100) { data } } } }`)).reportData?.report || {};
         const S = {};
-        const de = (id) => (S[acteurs[id]?.nom] ||= { mana: {}, pull: [], utilises: {}, icones: {}, ids: {} });
+        const de = (id) => (S[acteurs[id]?.nom] ||= { mana: {}, pull: [], utilises: {}, icones: {}, ids: {}, soi: {} });
         for (const e of r.m?.data || []) {
           if (e.type !== "resourcechange" || !acteurs[e.targetID]) continue;
           const ab = AB[e.abilityGameID], nom = ab?.name || `Sort ${e.abilityGameID}`, gain = (e.resourceChange || 0) - (e.waste || 0);
@@ -417,6 +418,8 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           s.mana[nom] = (s.mana[nom] || 0) + gain;
           if (ab?.icon) s.icones[nom] = ab.icon;
           if (e.abilityGameID) s.ids[nom] = e.abilityGameID;
+          // Mana venu de la propre classe du joueur (talent, sort sur soi) : noté à part, le site montre surtout ce qui vient des autres et des objets.
+          if (e.sourceID === e.targetID && !/^inv_/.test(ab?.icon || "") && !/^(Innervate|Power Infusion|Mana Tide)/.test(nom)) s.soi[nom] = 1;
           if (/^inv_/.test(ab?.icon || "") && e.sourceID === e.targetID) s.utilises[nom] = (s.utilises[nom] || 0) + 1;
         }
         for (const e of r.ci?.data || []) {
