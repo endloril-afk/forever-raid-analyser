@@ -47,6 +47,46 @@ const sousSubis=(D,T)=>`<span><b>${big(D.subis/T)}</b> par seconde</span>${D.evi
 const soinsSoigneur=j=>j.soinsH!=null?j.soinsH:(j.role==="Soins"?j.soins:0);
 const surSoinsSoigneur=j=>j.surSoinsH!=null?j.surSoinsH:(j.role==="Soins"?j.surSoins:0);
 // Soutien des soigneurs, additionné sur plusieurs combats (même forme que côté serveur).
+// ---- Équipement : enchantements manquants, pièces faibles (données CombatantInfo du dernier combat de la soirée).
+const EMPL=["Tête","Cou","Épaules","Chemise","Torse","Taille","Jambes","Pieds","Poignets","Mains","Doigt 1","Doigt 2","Bijou 1","Bijou 2","Dos","Main droite","Main gauche","À distance","Tabard"];
+const ENCH_OBLIG=[1,4,6,7,8,9,14,15],ENCH_CONSEIL=[0,2];
+const QUAL=["#9d9d9d","#ffffff","#1eff00","#0070dd","#a335ee","#ff8000"];
+const lienObjet=(it,contenu)=>{const f=LANGUE==="fr";return `<a class="ws" href="https://www.wowhead.com/forever/${f?"fr/":""}item=${it[1]}" target="_blank" rel="noopener" data-wowhead="item=${it[1]}&domain=${f?"fr.forever":"forever"}" data-wh-rename-link="false">${contenu}</a>`;};
+const icoObjet=(it,t=20)=>lienObjet(it,`<span class="obj" style="--q:${QUAL[it[2]]||"#888"}">${icoNom(it[6],0,t)}</span>`);
+function analyseStuff(items){
+  if(!items) return null;
+  const par=Object.fromEntries(items.map(it=>[it[0],it]));
+  const comptes=items.filter(it=>![3,18].includes(it[0])&&it[3]>0);
+  const il=comptes.length?comptes.reduce((s,it)=>s+it[3],0)/comptes.length:0;
+  const oblig=[...ENCH_OBLIG];
+  // Main gauche : enchantable si c'est un bouclier ou une arme (pas un objet tenu en main gauche).
+  if(par[16]&&/^inv_(shield|sword|axe|mace|hammer|weapon|dagger|staff|spear|throwingaxe)/.test(par[16][6])) oblig.push(16);
+  const manque=oblig.filter(i=>par[i]&&!par[i][4]).map(i=>par[i]);
+  const conseil=ENCH_CONSEIL.filter(i=>par[i]&&!par[i][4]).map(i=>par[i]);
+  const huile=par[15]&&!par[15][5];
+  const faibles=comptes.filter(it=>![17].includes(it[0])&&(it[3]<il-12||it[2]<=2&&it[3]<il-5));
+  return {il,manque,conseil,huile,faibles,par};
+}
+const stuffDe=(nomJ)=>{let o=null;for(const r of (SOIREES[etat.s]?.raids||[])) if(r.stuff&&r.stuff[nomJ]) o=r.stuff[nomJ];return o;};
+function blocStuff(r){
+  const raids=r.stuff?[r]:(SOIREES[etat.s]?.raids||[]).filter(x=>x.stuff);
+  const S={};raids.forEach(x=>Object.assign(S,x.stuff));
+  const L=Object.entries(S).map(([n,items])=>({n,a:analyseStuff(items),j:(r.recap?.joueurs||[]).find(j=>j.nom===n)})).filter(x=>x.a&&x.j);
+  if(!L.length) return "";
+  L.sort((a,b)=>b.a.manque.length-a.a.manque.length||b.a.conseil.length-a.a.conseil.length||a.a.il-b.a.il);
+  const cel=(l)=>l.length?l.map(it=>`<span class="stuff-it">${icoObjet(it,18)}<small>${EMPL[it[0]]}</small></span>`).join(""):`<span class="muted small">—</span>`;
+  const nbM=L.reduce((s,x)=>s+x.a.manque.length,0);
+  return `<section class="carte"><h3>Équipement</h3><div class="muted small">Équipement porté au dernier combat de la soirée. Enchantements manquants : cou, torse, jambes, pieds, poignets, mains, dos, arme (et bouclier ou arme en main gauche). Tête et épaules : enchantements de réputation, conseillés. ${nbM?`<b>${nbM}</b> enchantement${nbM>1?"s":""} manquant${nbM>1?"s":""} sur le raid.`:"Aucun enchantement obligatoire manquant."}</div>
+    <table class="stuff-t"><thead><tr><th>Joueur</th><th class="n">Niveau moyen</th><th>Enchantements manquants</th><th>Tête / épaules</th><th>Arme</th><th>Pièces en retard</th></tr></thead><tbody>
+    ${L.map(({n,a,j})=>`<tr><td class="qui">${nom(j)}</td><td class="n">${fr(a.il,0)}</td><td>${a.manque.length?`<span class="ecart ko">${a.manque.length}</span> `:""}${cel(a.manque)}</td><td>${cel(a.conseil)}</td><td>${a.huile?`<span class="muted small">sans huile ni pierre</span>`:`<span class="muted small">ok</span>`}</td><td>${a.faibles.length?a.faibles.map(it=>`<span class="stuff-it">${icoObjet(it,18)}<small>${it[3]}</small></span>`).join(""):`<span class="muted small">—</span>`}</td></tr>`).join("")}</tbody></table></section>`;
+}
+function stuffJoueur(nomJ){
+  const a=analyseStuff(stuffDe(nomJ)); if(!a) return "";
+  const ordre=[0,1,2,14,4,8,9,5,6,7,10,11,12,13,15,16,17];
+  return `<section class="spe-carte"><h5>Équipement</h5><p class="muted small">Niveau moyen ${fr(a.il,0)}. ${a.manque.length?`<b>${a.manque.length} enchantement${a.manque.length>1?"s":""} manquant${a.manque.length>1?"s":""}</b> : ${a.manque.map(it=>EMPL[it[0]].toLowerCase()).join(", ")}.`:"Tous les enchantements importants sont là."}${a.conseil.length?` Conseillé : ${a.conseil.map(it=>EMPL[it[0]].toLowerCase()).join(", ")} (enchantement de réputation).`:""}${a.huile?" Arme sans huile ni pierre.":""}</p>
+    <div class="stuff-grille">${ordre.filter(i=>a.par[i]).map(i=>{const it=a.par[i],m=a.manque.includes(it),c=a.conseil.includes(it),f=a.faibles.includes(it);
+      return `<div class="stuff-case${m?" ko":c?" moyen":""}">${icoObjet(it,28)}<div><small>${EMPL[i]}</small><b>${it[3]}</b>${m?`<span class="ecart ko">sans enchantement</span>`:c?`<span class="ecart moyen">enchantement conseillé</span>`:it[4]?`<span class="ecart ok">enchanté</span>`:""}${f?` <span class="ecart moyen">en retard</span>`:""}</div></div>`;}).join("")}</div></section>`;
+}
 function fusionRecus(a={},b={}){for(const [k,x] of Object.entries(b||{})){const y=a[k]||(a[k]={n:0,de:{}});y.n+=x.n||0;for(const [s,n] of Object.entries(x.de||{}))y.de[s]=(y.de[s]||0)+n;}return a;}
 function fusionSoutien(ds){const S={};
   ds.forEach(d=>Object.entries(d.soutien||{}).forEach(([nom,s])=>{
@@ -253,7 +293,8 @@ function vueRecap(r,s){
   </section>
 
 
-  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom,enc:b.enc,diff:b.diffId}))),"Notes des joueurs sur la soirée")}`,
+  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom,enc:b.enc,diff:b.diffId}))),"Notes des joueurs sur la soirée")}
+  ${blocStuff(r)}`,
   joueurs:`${vueMesure(r.recap,r.coupureWipe)}
   <section class="carte"><h3>Tableau complet</h3><div class="muted small">Tous les combats de boss de la soirée. Cliquer sur une colonne pour trier.</div>
     <div class="tw"><table><thead><tr>${cols.map(([k,l])=>`<th class="${k==="nom"||k==="role"?"":"n"}" onclick="etat.tri='${k}';rendre()">${l}${tri===k?" ▾":""}</th>`).join("")}</tr></thead>
@@ -413,6 +454,7 @@ function detailGameplay(x){
     ${expl}
     <details class="nd-det"><summary>Détail par pull</summary>
     <table class="nd-pulls"><thead><tr><th>Pull</th><th>Issue</th><th class="n">${unite}</th><th class="n">Activité → note</th><th class="n">Classement</th></tr></thead><tbody>${lignes}</tbody></table></details>
+    ${stuffJoueur(x.nom)}
     ${window.analyseSpe?window.analyseSpe(x):""}
   </div>`;
 }
