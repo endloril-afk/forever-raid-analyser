@@ -22,6 +22,8 @@ const TANKS = new Set(["Protection", "Guardian", "Blood", "Brewmaster", "Vengean
 const ROLES = { tanks: "Tank", healers: "Soins", dps: "DPS" };
 
 // Un combat de boss de raid : encounterID > 0 et difficulté de raid (les donjons sont en 10 et plus).
+// Quota Warcraft Logs épuisé : on arrête tout plutôt que de publier un rapport à moitié vide.
+const siQuota = (e) => { if (/quota/i.test(e?.message || "")) throw e; };
 export const estBossDeRaid = (f) => f.encounterID > 0 && f.difficulty > 0 && f.difficulty < 10;
 
 const TABLES = [
@@ -258,7 +260,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           for (const r of role)
             for (const c of f.roles?.[r]?.characters || [])
               ((parse[f.fightID] ||= {})[c.name] = c.rankPercent);
-    } catch {}
+    } catch (e) { siQuota(e); }
   }
 
   // Dissipations : pour chaque débuff à retirer (règle « dissipation » des fiches), chaque application,
@@ -274,7 +276,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         d${f.id}: events(fightIDs: [${f.id}], dataType: Dispels, limit: 2000) { data }`;
     }).join("\n");
     let r;
-    try { r = (await wcl.gql(`query { reportData { report(code: "${code}") { ${champs} } } }`)).reportData?.report || {}; } catch { continue; }
+    try { r = (await wcl.gql(`query { reportData { report(code: "${code}") { ${champs} } } }`)).reportData?.report || {}; } catch (e) { siQuota(e); continue; }
     for (const { f, regles } of lot) {
       const deb = r[`b${f.id}`]?.data || [], dis = r[`d${f.id}`]?.data || [];
       const idsCap = {}; // abilityGameID -> nom de la règle (déduit des applications)
@@ -286,7 +288,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         try {
           const q = await wcl.gql(`query { reportData { report(code: "${code}") { masterData { abilities { gameID name } } } } }`);
           for (const a of q.reportData?.report?.masterData?.abilities || []) if (regles.some((x) => x.capacite === a.name)) idsCap[a.gameID] = a.name;
-        } catch {}
+        } catch (e) { siQuota(e); }
       }
       for (const e of deb) {
         const cap = nomCap(e.abilityGameID); if (!cap) continue;
@@ -358,7 +360,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         }) });
       });
       eloign[f.id] = { [regles[0].capacite]: res };
-    } catch {}
+    } catch (e) { siQuota(e); }
   }
 
   // Adds (règle « adds », ex. tréants de Bandalar) : dégâts des adds sur chaque joueur, et durée de vie de chaque vague
@@ -389,7 +391,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         res[rg.capacite] = { coups, vagues };
       });
       adds[f.id] = res;
-    } catch {}
+    } catch (e) { siQuota(e); }
   }
 
   // Interruptions (règle « interruption », ex. Shriek) : incantations commencées, coupées (et par qui), passées.
@@ -410,7 +412,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         res[rg.capacite] = { lances: casts.filter((e) => e.type === "begincast").length, passes: casts.filter((e) => e.type === "cast").length, coupes };
       }
       interr[f.id] = res;
-    } catch {}
+    } catch (e) { siQuota(e); }
   }
 
   // Soutien des soigneurs : mana récupéré par source (événements de ressource « mana ») et consommables
@@ -429,7 +431,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
     const idsConso = new Set(Object.values(AB).filter((x) => CONSO_ICO.test(x.icon || "") && !/xp boost/i.test(x.name || "")).map((x) => x.gameID));
     const idsBuffsMana = [...Object.values(AB).filter((x) => BUFFS_MANA.test(x.name || "")).map((x) => x.gameID), ...idsConso];
     // Jeu de chaque joueur (sorts, rangs, procs, entretien) : seulement à la demande (moteur automatique).
-    if (jeu) for (const f of fights) { try { const r = await jeuDuCombat(wcl, code, f, AB, acteurs, tables[f.id]); if (r) jeuParFight[f.id] = r; } catch {} }
+    if (jeu) for (const f of fights) { try { const r = await jeuDuCombat(wcl, code, f, AB, acteurs, tables[f.id]); if (r) jeuParFight[f.id] = r; } catch (e) { siQuota(e); } }
     for (const f of fights) {
       try {
         const r = (await wcl.gql(`query { reportData { report(code: "${code}") {
@@ -485,9 +487,9 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         for (const [id, noms] of Object.entries(pris)) { const s = de(id); s.pull = [...new Set([...(s.pull || []), ...noms])]; }
         for (const s of Object.values(S)) delete s._dernier;
         soutien[f.id] = S;
-      } catch {}
+      } catch (e) { siQuota(e); }
     }
-  } catch {}
+  } catch (e) { siQuota(e); }
 
   // Un même rapport peut couvrir plusieurs raids (ex. Onyxia puis le Mont Hyjal) : un raid par zone.
   const parZone = new Map();
