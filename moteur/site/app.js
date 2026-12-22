@@ -423,6 +423,7 @@ function ouvrirNote(td,quoi){
   if(deja) return;
   det.dataset.quoi=quoi; det.firstElementChild.innerHTML=det.dataset[quoi]?decodeURIComponent(det.dataset[quoi]):"";
   det.hidden=false; td.classList.add("ouvert");
+  try{window.$WowheadPower&&$WowheadPower.refreshLinks()}catch(e){}
 }
 function blocNotes(liste,titre){
   const L=notesJoueurs(liste); if(!L.length) return "";
