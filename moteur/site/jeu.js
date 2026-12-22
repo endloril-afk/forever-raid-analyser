@@ -282,7 +282,8 @@ window.FICHES_JEU = {
 
 (function () {
   const LG = () => (typeof LANGUE !== "undefined" && LANGUE === "fr");
-  const lien = (id, txt) => id ? `<a class="ws" href="https://www.wowhead.com/forever/${LG() ? "fr/" : ""}spell=${id}" target="_blank" rel="noopener" data-wowhead="spell=${id}&domain=${LG() ? "fr.forever" : "forever"}">${txt}</a>` : txt;
+  // Lien Wowhead : le nom est traduit dans la langue choisie (renameLinks) ; les liens de rang gardent leur texte.
+  const lien = (id, txt, renomme = true) => id ? `<a class="ws" href="https://www.wowhead.com/forever/${LG() ? "fr/" : ""}spell=${id}" target="_blank" rel="noopener" data-wowhead="spell=${id}&domain=${LG() ? "fr.forever" : "forever"}"${renomme ? "" : ' data-wh-rename-link="false"'}>${txt}</a>` : txt;
   const img = (i, t = 18) => i ? `<img class="ico-sort" src="https://render.worldofwarcraft.com/us/icons/56/${String(i).replace(/\.jpg$/, "")}.jpg" width="${t}" height="${t}" alt="" loading="lazy" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://wow.zamimg.com/images/wow/icons/large/${String(i).replace(/\.jpg$/, "")}.jpg'}else this.style.visibility='hidden'">` : "";
   const pct = (v) => (v == null ? "—" : Math.round(100 * v) + "\u00a0%");
   const n1 = (v) => (v == null ? "—" : (Math.round(v * 10) / 10).toString().replace(".", ","));
@@ -317,6 +318,7 @@ window.FICHES_JEU = {
     const c = e >= -10 ? "ok" : e >= -30 ? "moyen" : "ko";
     return `<span class="ecart ${c}">${e >= 0 ? "+" : ""}${Math.round((v / ref - 1) * 100)}\u00a0%</span>`;
   };
+  const big = (v) => (v == null ? "—" : v >= 1e6 ? (Math.round(v / 1e5) / 10).toString().replace(".", ",") + " M" : v >= 1e4 ? Math.round(v / 1e3) + " k" : v >= 1e3 ? (Math.round(v / 100) / 10).toString().replace(".", ",") + " k" : String(Math.round(v)));
   const taux = (v) => { const c = v >= 0.9 ? "ok" : v >= 0.6 ? "moyen" : "ko"; return `<span class="ecart ${c}">${Math.round(v * 100)}\u00a0%</span>`; };
 
   // Somme des pulls d'un joueur et référence moyenne des boss concernés (pondérée par la durée).
@@ -450,7 +452,10 @@ window.FICHES_JEU = {
         // Attendu pull par pull : au rythme du top, et au moins une fois si le pull dure plus longtemps que sa 1re utilisation.
         const t1top = R.t1 ?? 10;
         const attendu = E_parPull.reduce((a, q) => a + (q.d < 20 ? 0 : Math.max((R.cpm || 0) * q.d / 60, q.d >= t1top + 5 && R.usage >= 0.5 ? 1 : 0)), 0);
-        const ligne = { nom, S: S(nom), c, n: moi.sorts[nom]?.n || 0, R, pa, monRang, t1: moi.sorts[nom]?.t1, attendu };
+        // Débit du sort (par seconde de combat) et impact moyen d'un lancer, toi contre le top.
+        const deb = (moi.sorts[nom]?.m || 0) / Math.max(1, moi.d), debR = ref.montant != null ? (R.part || 0) * ref.montant : null;
+        const ligne = { nom, S: S(nom), c, n: moi.sorts[nom]?.n || 0, R, pa, monRang, t1: moi.sorts[nom]?.t1, attendu,
+          deb, debR, plc: c > 0 && deb > 0 ? (deb * 60) / c : null, plcR: R.cpm > 0 && debR ? (debR * 60) / R.cpm : null };
         const estObjet = moi.sorts[nom]?.o || R.o || OBJET.test(nom);
         const enFiche = cdsFiche.has(nom);
         const estCd = !estObjet && (enFiche || (R.cpm > 0 && R.cpm <= 0.6 && R.usage >= 0.5 && !util.has(nom)));
@@ -470,9 +475,12 @@ window.FICHES_JEU = {
         if (R.usage >= 0.66 && R.cpm >= 0.4 && c === 0) { add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${nom}</b> : jamais lancé, alors que ${R.utilisent || Math.round(R.usage * ref.n)} des ${ref.n} meilleurs l'utilisent (${n1(R.cpm)} par minute).` }); ligne.note = "jamais lancé"; }
         else if (R.cpm >= 0.5 && c < R.cpm * 0.5) { if (pMoins < 15) add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${nom}</b> : ${n1(c)} par minute, le top ${n1(R.cpm)}.` }); pMoins += 5; ligne.note = "beaucoup moins"; }
         if (monRang && R.rang && +monRang !== +R.rang && (R.rangPart || 0) >= 0.6) {
-          if (pRang < 10) add({ cat: "Rangs", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${nom}</b> : tu lances surtout ${lien(monRang, "ce rang")}, ${pct(R.rangPart)} du top lance surtout ${lien(R.rang, "celui-ci")} (survolez pour comparer).${F?.rangs?.[nom] ? ` Guide : ${F.rangs[nom]}.` : ""}` });
+          if (pRang < 10) add({ cat: "Rangs", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${nom}</b> : tu lances surtout ${lien(monRang, "ce rang", false)}, ${pct(R.rangPart)} du top lance surtout ${lien(R.rang, "celui-ci", false)} (survolez pour comparer).${F?.rangs?.[nom] ? ` Guide : ${F.rangs[nom]}.` : ""}` });
           pRang += 5; ligne.rangDiff = true;
         }
+        // Impact par lancer nettement plus faible sur un sort important : rang, talents, stuff ou surplus de soins.
+        if (ligne.plc != null && ligne.plcR && Math.max(pa, R.part || 0) >= 0.1 && ligne.plc < ligne.plcR * 0.7)
+          add({ cat: "Impact des sorts", ico: icoDe(nom), type: "info", txt: `<b>${nom}</b> : ${big(ligne.plc)} ${x.role === "Soins" ? "de soins" : "de dégâts"} par lancer en moyenne, le top ${big(ligne.plcR)} (${Math.round((ligne.plc / ligne.plcR - 1) * 100)} %). ${x.role === "Soins" ? "À vérifier : rang lancé, soins perdus en surplus, cible déjà pleine." : "À vérifier : rang lancé, talents, moment où il est lancé (sous les bonus)."}` });
         rotation.push(ligne);
       }
       rotation.sort((a, b) => Math.max(b.pa, b.R.part || 0) - Math.max(a.pa, a.R.part || 0) || b.c - a.c);
@@ -507,9 +515,13 @@ window.FICHES_JEU = {
     const ordre = { ko: 0, info: 1, ok: 2 };
     const liste = [...conseils].sort((a, b) => ordre[a.type] - ordre[b.type]);
     const blocConseils = liste.length ? `<section class="spe-carte"><h5>Conseils</h5>${liste.map((c) => `<div class="conseil ${c.type}">${img(c.ico, 16)}<b>${c.cat}</b> — ${c.txt}</div>`).join("")}</section>` : "";
-    const tabRot = rotation.length ? `<section class="spe-carte"><h5>Rotation</h5><p class="muted small">Les sorts que le top lance régulièrement, et les tiens. Part = part de tes ${x.role === "Soins" ? "soins" : "dégâts"} faite par ce sort.</p>
-      <table class="spe-t"><thead><tr><th>Sort</th><th class="n">Toi / min</th><th class="n">Top / min</th><th>Toi vs top</th><th class="n">Part toi</th><th class="n">Part top</th><th>Rang</th><th>Utilisé par le top</th></tr></thead><tbody>
-      ${rotation.slice(0, 14).map((l) => `<tr><td>${l.S}</td><td class="n">${n1(l.c)}</td><td class="n muted">${n1(l.R.cpm)}</td><td>${l.R.cpm >= 0.1 ? badge(l.c, l.R.cpm) : ""}${l.note ? ` <small class="muted">${l.note}</small>` : ""}</td><td class="n">${pct(l.pa)}</td><td class="n muted">${pct(l.R.part)}</td><td>${l.monRang ? (l.rangDiff ? `<span class="ecart moyen">${lien(l.monRang, "toi")} / ${lien(l.R.rang, "top")}</span>` : `<span class="muted">${lien(l.monRang, "même rang")}</span>`) : ""}</td><td class="muted">${l.R.utilisent ? `${l.R.utilisent}/${ref.n}` : "—"}</td></tr>`).join("")}</tbody></table></section>` : "";
+    const unite = x.role === "Soins" ? "soins" : "dégâts";
+    const tabRot = rotation.length ? `<section class="spe-carte"><h5>Rotation : sorts lancés et leur impact</h5><p class="muted small">Pour chaque sort que le top lance régulièrement, et les tiens : combien de fois par minute, combien de ${unite} par seconde de combat, combien par lancer, et sa part dans ton total. Le top, ce sont des kills ; nos pulls peuvent être des wipes : tout est ramené à la minute.</p>
+      <table class="spe-t"><thead><tr><th>Sort</th><th class="n">Lancers / min</th><th class="n">Top</th><th></th><th class="n">${x.role === "Soins" ? "Soins" : "Dégâts"} / s</th><th class="n">Top</th><th></th><th class="n">Par lancer</th><th class="n">Top</th><th class="n">Part toi / top</th><th>Rang</th><th>Top</th></tr></thead><tbody>
+      ${rotation.slice(0, 14).map((l) => `<tr><td>${l.S}</td><td class="n">${n1(l.c)}</td><td class="n muted">${n1(l.R.cpm)}</td><td>${l.R.cpm >= 0.1 ? badge(l.c, l.R.cpm) : ""}${l.note ? ` <small class="muted">${l.note}</small>` : ""}</td>
+        <td class="n">${l.deb ? big(l.deb) : "—"}</td><td class="n muted">${l.debR ? big(l.debR) : "—"}</td><td>${l.deb && l.debR ? badge(l.deb, l.debR) : ""}</td>
+        <td class="n">${big(l.plc)}</td><td class="n muted">${big(l.plcR)}</td><td class="n">${pct(l.pa)} <span class="muted">/ ${pct(l.R.part)}</span></td>
+        <td>${l.monRang ? (l.rangDiff ? `<span class="ecart moyen">${lien(l.monRang, "toi", false)} / ${lien(l.R.rang, "top", false)}</span>` : `<span class="muted">${lien(l.monRang, "même rang", false)}</span>`) : ""}</td><td class="muted">${l.R.utilisent ? `${l.R.utilisent}/${ref.n}` : "—"}</td></tr>`).join("")}</tbody></table></section>` : "";
     const ligneCd = (l) => `<tr><td>${l.S}</td><td class="n">${l.n}</td><td class="n muted">${n1(l.attendu)}</td><td>${l.attendu >= 0.5 ? taux(Math.min(1.5, l.n / l.attendu)) : ""}</td><td class="n">${mmss(l.t1)}</td><td class="n muted">${mmss(l.R.t1)}</td><td class="muted">${l.R.utilisent ? `${l.R.utilisent}/${ref.n}` : "—"}</td></tr>`;
     const enteteCd = `<thead><tr><th>Sort</th><th class="n">Toi</th><th class="n">Top (mêmes durées)</th><th>Toi vs top</th><th class="n">1re utilisation</th><th class="n">Top 1re</th><th>Utilisé par le top</th></tr></thead>`;
     const tabCd = cds.length ? `<section class="spe-carte"><h5>Gros sorts à temps de recharge</h5><p class="muted small">Sorts que le top lance rarement mais régulièrement : combien de fois tu les as lancés sur l'ensemble de tes pulls, et combien le top en aurait lancé sur des combats de mêmes durées (au moins une fois par pull assez long). 1re utilisation : moyenne par pull, depuis le début du combat.</p>

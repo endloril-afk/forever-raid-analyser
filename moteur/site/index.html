@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rapports de raid</title>
-<script>const whTooltips={colorLinks:false,iconizeLinks:false,renameLinks:false};</script>
+<script>const whTooltips={colorLinks:false,iconizeLinks:false,renameLinks:true};</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
@@ -548,7 +548,7 @@ table.notes span.cercle{color:color-mix(in srgb,var(--q,#9aa49d) 70%,#fff)}
 
 /* regen mana et consommables des soigneurs */
 .regen-j{margin-bottom:8px}
-.regen-src,.conso-l{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink2);padding:2px 0 0 2px}
+.regen-src,.conso-l{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:13px;color:var(--ink2);padding:4px 0 0 4px}
 .regen-src span,.conso{display:inline-flex;align-items:center;gap:5px}
 .regen-src b,.conso b{color:var(--ink);font-weight:500}
 .regen-src img,.conso img{border-radius:3px}
