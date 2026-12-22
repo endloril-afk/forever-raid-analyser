@@ -49,14 +49,16 @@ const surSoinsSoigneur=j=>j.surSoinsH!=null?j.surSoinsH:(j.role==="Soins"?j.surS
 // Soutien des soigneurs, additionné sur plusieurs combats (même forme que côté serveur).
 function fusionSoutien(ds){const S={};
   ds.forEach(d=>Object.entries(d.soutien||{}).forEach(([nom,s])=>{
-    if(s.combats!=null){const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats+=s.combats;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});
+    if(s.combats!=null){const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats+=s.combats;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});y.soi=Object.assign(y.soi||{},s.soi||{});
       for(const [k,v] of Object.entries(s.mana||{}))y.mana[k]=(y.mana[k]||0)+v;for(const [k,v] of Object.entries(s.pull||{}))y.pull[k]=(y.pull[k]||0)+v;for(const [k,v] of Object.entries(s.utilises||{}))y.utilises[k]=(y.utilises[k]||0)+v;return;}
-    const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats++;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});
+    const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats++;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});y.soi=Object.assign(y.soi||{},s.soi||{});
     for(const [k,v] of Object.entries(s.mana||{}))y.mana[k]=(y.mana[k]||0)+v;(s.pull||[]).forEach(k=>y.pull[k]=(y.pull[k]||0)+1);for(const [k,v] of Object.entries(s.utilises||{}))y.utilises[k]=(y.utilises[k]||0)+v;}));
   return S;}
 // Infobulle Wowhead (Forever) sur une icône et son nom quand l'identifiant du sort est connu, sinon le nom au survol.
 const tipSort=(k,s,contenu)=>{const id=s&&s.ids&&s.ids[k];const fr=typeof LANGUE!=="undefined"&&LANGUE==="fr";
   return id?`<a class="ws" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${id}" target="_blank" rel="noopener" data-wowhead="spell=${id}&domain=${fr?"fr.forever":"forever"}">${contenu}</a>`:`<span class="ws-tip" title="${String(k).replace(/"/g,"&quot;")}">${contenu}</span>`;};
+// Icône puis nom : seul le nom est un lien, pour que Wowhead le traduise sans effacer l'icône.
+const tipNom=(k,s,ico)=>`${ico}${tipSort(k,s,k)}`;
 const icoNom=(src,n,t=18)=>src?`<img class="ico" width="${t}" height="${t}" loading="lazy" alt="" src="https://render.worldofwarcraft.com/us/icons/56/${src.replace(/\.jpg$/,"")}.jpg" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://wow.zamimg.com/images/wow/icons/large/${src}'}else this.style.visibility='hidden'">`:"";
 function panneauSoigneurs(R,J){
   const H=J.filter(j=>soinsSoigneur(j)>0);
@@ -67,15 +69,19 @@ function panneauSoigneurs(R,J){
   const S=R.soutien?fusionSoutien([R]):{};
   const Hs=H.filter(j=>S[j.nom]);
   if(!Hs.length) return h+`<p class="muted small" style="margin-top:14px">Regen mana et consommables : données absentes pour ces combats (à relancer avec la nouvelle version).</p>`;
-  const tot=n=>Object.values(S[n].mana).reduce((s,v)=>s+v,0);
+  // Sources montrées : mana venu des autres joueurs (bénédictions, totems, Innervate…) et des objets (potions, runes, bijoux) ; pas les talents propres à la classe.
+  // Anciennes données sans cette distinction : talents de classe connus écartés par leur nom.
+  const SOI_CONNUS=/^(Litany of Light|Illumination|Sanctified Judgement|Seal of Wisdom|Water Shield|Sudden Insight|Second Wind)/;
+  const ext=n=>Object.entries(S[n].mana).filter(([k])=>S[n].soi&&Object.keys(S[n].soi).length?!S[n].soi[k]:!SOI_CONNUS.test(k));
+  const tot=n=>ext(n).reduce((s,[,v])=>s+v,0);
   const L=[...Hs].sort((a,b)=>tot(b.nom)-tot(a.nom)),mx=Math.max(1,...L.map(j=>tot(j.nom)));
-  h+=`<h3 style="margin-top:18px">Regen mana</h3><div class="muted small">Mana récupéré pendant les combats, par soigneur, avec les sources (buffs, totems, potions, runes…). La régénération passive (esprit, mp5 des objets et élixirs) n'apparaît pas dans les logs comme des gains.</div>
-    <div class="regen">${L.map(j=>{const s=S[j.nom],src=Object.entries(s.mana).sort((a,b)=>b[1]-a[1]);
+  h+=`<h3 style="margin-top:18px">Regen mana</h3><div class="muted small">Mana reçu pendant les combats, par soigneur : ce que donnent les autres joueurs (bénédictions, totems, Innervate, Power Infusion…) et les objets (potions, runes, bijoux). Les talents propres à la classe et la régénération passive (esprit, mp5) ne sont pas comptés.</div>
+    <div class="regen">${L.map(j=>{const s=S[j.nom],src=ext(j.nom).sort((a,b)=>b[1]-a[1]);
       return `<div class="regen-j"><div class="bar"><span class="lbl">${nom(j)}</span><span class="trk"><span class="fill" style="width:${100*tot(j.nom)/mx}%;background:#3f7fc0"></span></span><span class="val">${big(tot(j.nom))}</span></div>
-        <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${tipSort(k,s,icoNom(s.icones[k],16)+k)} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}</div></div>`;}).join("")}</div>`;
+        <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${tipNom(k,s,icoNom(s.icones[k],16))} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}</div></div>`;}).join("")}</div>`;
   h+=`<h3 style="margin-top:18px">Consommables</h3><div class="muted small">Actifs au pull (élixirs, flacons, nourriture) et utilisés pendant le combat (potions, runes). Le nombre indique sur combien de combats.</div>
     <div class="consos">${L.map(j=>{const s=S[j.nom],pu=Object.entries(s.pull).sort((a,b)=>b[1]-a[1]),ut=Object.entries(s.utilises).sort((a,b)=>b[1]-a[1]);
-      return `<div class="conso-j"><span class="lbl">${nom(j)}</span><div class="conso-l">${pu.map(([k,v])=>`<span class="conso" title="Actif au pull sur ${v} combat${v>1?"s":""} sur ${s.combats}">${tipSort(k,s,icoNom(s.icones[k],16)+k)}<b>${v}/${s.combats}</b></span>`).join("")}${ut.map(([k,v])=>`<span class="conso utilise" title="Utilisé ${v} fois">${tipSort(k,s,icoNom(s.icones[k],16)+k)}<b>×${v}</b></span>`).join("")||(pu.length?"":`<span class="muted small">aucun</span>`)}</div></div>`;}).join("")}</div>`;
+      return `<div class="conso-j"><span class="lbl">${nom(j)}</span><div class="conso-l">${pu.map(([k,v])=>`<span class="conso" title="Actif au pull sur ${v} combat${v>1?"s":""} sur ${s.combats}">${tipNom(k,s,icoNom(s.icones[k],16))}<b>${v}/${s.combats}</b></span>`).join("")}${ut.map(([k,v])=>`<span class="conso utilise" title="Utilisé ${v} fois">${tipNom(k,s,icoNom(s.icones[k],16))}<b>×${v}</b></span>`).join("")||(pu.length?"":`<span class="muted small">aucun</span>`)}</div></div>`;}).join("")}</div>`;
   return h;
 }
 function vueMesure(R,coupure){
