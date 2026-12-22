@@ -49,11 +49,14 @@ const surSoinsSoigneur=j=>j.surSoinsH!=null?j.surSoinsH:(j.role==="Soins"?j.surS
 // Soutien des soigneurs, additionné sur plusieurs combats (même forme que côté serveur).
 function fusionSoutien(ds){const S={};
   ds.forEach(d=>Object.entries(d.soutien||{}).forEach(([nom,s])=>{
-    if(s.combats!=null){const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},combats:0});y.combats+=s.combats;Object.assign(y.icones,s.icones||{});
+    if(s.combats!=null){const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats+=s.combats;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});
       for(const [k,v] of Object.entries(s.mana||{}))y.mana[k]=(y.mana[k]||0)+v;for(const [k,v] of Object.entries(s.pull||{}))y.pull[k]=(y.pull[k]||0)+v;for(const [k,v] of Object.entries(s.utilises||{}))y.utilises[k]=(y.utilises[k]||0)+v;return;}
-    const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},combats:0});y.combats++;Object.assign(y.icones,s.icones||{});
+    const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats++;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});
     for(const [k,v] of Object.entries(s.mana||{}))y.mana[k]=(y.mana[k]||0)+v;(s.pull||[]).forEach(k=>y.pull[k]=(y.pull[k]||0)+1);for(const [k,v] of Object.entries(s.utilises||{}))y.utilises[k]=(y.utilises[k]||0)+v;}));
   return S;}
+// Infobulle Wowhead (Forever) sur une icône et son nom quand l'identifiant du sort est connu, sinon le nom au survol.
+const tipSort=(k,s,contenu)=>{const id=s&&s.ids&&s.ids[k];const fr=typeof LANGUE!=="undefined"&&LANGUE==="fr";
+  return id?`<a class="ws" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${id}" target="_blank" rel="noopener" data-wowhead="spell=${id}&domain=${fr?"fr.forever":"forever"}">${contenu}</a>`:`<span class="ws-tip" title="${String(k).replace(/"/g,"&quot;")}">${contenu}</span>`;};
 const icoNom=(src,n,t=18)=>src?`<img class="ico" width="${t}" height="${t}" loading="lazy" alt="" src="https://render.worldofwarcraft.com/us/icons/56/${src.replace(/\.jpg$/,"")}.jpg" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://wow.zamimg.com/images/wow/icons/large/${src}'}else this.style.visibility='hidden'">`:"";
 function panneauSoigneurs(R,J){
   const H=J.filter(j=>soinsSoigneur(j)>0);
@@ -69,10 +72,10 @@ function panneauSoigneurs(R,J){
   h+=`<h3 style="margin-top:18px">Regen mana</h3><div class="muted small">Mana récupéré pendant les combats, par soigneur, avec les sources (buffs, totems, potions, runes…). La régénération passive (esprit, mp5 des objets et élixirs) n'apparaît pas dans les logs comme des gains.</div>
     <div class="regen">${L.map(j=>{const s=S[j.nom],src=Object.entries(s.mana).sort((a,b)=>b[1]-a[1]);
       return `<div class="regen-j"><div class="bar"><span class="lbl">${nom(j)}</span><span class="trk"><span class="fill" style="width:${100*tot(j.nom)/mx}%;background:#3f7fc0"></span></span><span class="val">${big(tot(j.nom))}</span></div>
-        <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${icoNom(s.icones[k],16)}${k} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}</div></div>`;}).join("")}</div>`;
+        <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${tipSort(k,s,icoNom(s.icones[k],16)+k)} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}</div></div>`;}).join("")}</div>`;
   h+=`<h3 style="margin-top:18px">Consommables</h3><div class="muted small">Actifs au pull (élixirs, flacons, nourriture) et utilisés pendant le combat (potions, runes). Le nombre indique sur combien de combats.</div>
     <div class="consos">${L.map(j=>{const s=S[j.nom],pu=Object.entries(s.pull).sort((a,b)=>b[1]-a[1]),ut=Object.entries(s.utilises).sort((a,b)=>b[1]-a[1]);
-      return `<div class="conso-j"><span class="lbl">${nom(j)}</span><div class="conso-l">${pu.map(([k,v])=>`<span class="conso" title="Actif au pull sur ${v} combat${v>1?"s":""} sur ${s.combats}">${icoNom(s.icones[k],16)}${k}<b>${v}/${s.combats}</b></span>`).join("")}${ut.map(([k,v])=>`<span class="conso utilise" title="Utilisé ${v} fois">${icoNom(s.icones[k],16)}${k}<b>×${v}</b></span>`).join("")||(pu.length?"":`<span class="muted small">aucun</span>`)}</div></div>`;}).join("")}</div>`;
+      return `<div class="conso-j"><span class="lbl">${nom(j)}</span><div class="conso-l">${pu.map(([k,v])=>`<span class="conso" title="Actif au pull sur ${v} combat${v>1?"s":""} sur ${s.combats}">${tipSort(k,s,icoNom(s.icones[k],16)+k)}<b>${v}/${s.combats}</b></span>`).join("")}${ut.map(([k,v])=>`<span class="conso utilise" title="Utilisé ${v} fois">${tipSort(k,s,icoNom(s.icones[k],16)+k)}<b>×${v}</b></span>`).join("")||(pu.length?"":`<span class="muted small">aucun</span>`)}</div></div>`;}).join("")}</div>`;
   return h;
 }
 function vueMesure(R,coupure){
@@ -347,37 +350,57 @@ function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
     const act=moy(x.actif), parse=moy(x.parse);
     const B=BAREME_ACT(x.role),actNote=act==null?null:borne((act-B.zero)/(B.cent-B.zero)*100);
     const part=partParse(x.role);
-    const gameplay=parse!=null&&actNote!=null?part*parse+(1-part)*actNote:parse!=null?parse:actNote;
-    return {...x,strat:moy(x.strat),nbPulls:x.strat.length,act,parse,gameplay};
+    const base=parse!=null&&actNote!=null?part*parse+(1-part)*actNote:parse!=null?parse:actNote;
+    // Maîtrise de la spé (analyse de la spé : procs, entretien, temps de recharge, rotation) : 25 % de la note quand elle existe.
+    const maitrise=window.scoreSpe?window.scoreSpe(x):null;
+    const gameplay=maitrise!=null&&base!=null?(1-PART_MAITRISE)*base+PART_MAITRISE*maitrise:base!=null?base:maitrise;
+    return {...x,strat:moy(x.strat),nbPulls:x.strat.length,act,parse,base,maitrise,gameplay};
   }).sort((a,b)=>(b.strat+(b.gameplay??b.strat))-(a.strat+(a.gameplay??a.strat)));
 }
 // Barème de l'activité (temps passé à lancer des sorts) converti en note sur 100.
 const BAREME_ACT=r=>r==="Soins"?{zero:.3,cent:.85}:{zero:.5,cent:.95};
 const partParse=r=>r==="DPS"?.7:r==="Soins"?.6:.5;
+const PART_MAITRISE=.25;
+// Écart avec le top en badge coloré : vert à ±10 %, orange jusqu'à −30 %, rouge au-delà.
+const ecartTop=(v,ref)=>{if(v==null||!ref)return "";const e=(v/ref-1)*100,c=e>=-10?"ok":e>=-30?"moyen":"ko";return `<span class="ecart ${c}">${e>=0?"+":""}${Math.round(e)}\u00a0% vs top</span>`;};
 const pc=v=>v==null?"—":fr(100*v,0)+"\u00a0%";
 function detailGameplay(x){
   const B=BAREME_ACT(x.role),part=partParse(x.role),unite=x.role==="Soins"?"HPS":"DPS";
   const actNote=x.act==null?null:borne((x.act-B.zero)/(B.cent-B.zero)*100);
-  const formule=x.parse!=null&&actNote!=null
-    ? `<b>${fr(x.gameplay,0)}</b> = ${fr(part*100,0)} % × classement <b>${fr(x.parse,0)}</b> + ${fr((1-part)*100,0)} % × activité <b>${fr(actNote,0)}</b>`
-    : x.parse!=null?`<b>${fr(x.gameplay,0)}</b> = classement seul (activité non relevée)`
-    : actNote!=null?`<b>${fr(x.gameplay,0)}</b> = activité seule (aucun kill classé sur ces pulls)`:"Pas assez de données.";
-  // Lecture rapide : ce qui tire la note vers le bas.
-  const pistes=[];
-  if(actNote!=null&&actNote<60) pistes.push(`Activité basse (${pc(x.act)} du combat à lancer des sorts) : temps perdu en déplacements, sans cible, à attendre, ou mort avant la fin.`);
-  if(x.parse!=null&&x.parse<40&&(actNote==null||actNote>=60)) pistes.push(`Tu lances beaucoup mais tes sorts rapportent moins que ceux des autres ${x.classe?CLASSES_FR[x.classe]||x.classe:"joueurs"} de ta spé sur ce boss : rotation, choix des sorts, stuff ou buffs reçus.`);
-  if(x.parse!=null&&x.parse>=75) pistes.push(`Classement haut : ton ${unite} fait partie des meilleurs de ta spé sur ce boss.`);
-  if(actNote!=null&&actNote>=90) pistes.push(`Activité excellente : presque aucun temps mort.`);
+  const K=window.chiffresSpe?window.chiffresSpe(x):null;
+  const dTot=x.pulls.reduce((s,q)=>s+(q.d||0),0)||1, debit=x.pulls.reduce((s,q)=>s+(q.debit||0)*(q.d||0),0)/dTot;
+  // Formule de la note.
+  const morceaux=[];
+  if(x.parse!=null) morceaux.push(`classement <b>${fr(x.parse,0)}</b>`);
+  if(actNote!=null) morceaux.push(`activité <b>${fr(actNote,0)}</b>`);
+  const baseTxt=x.parse!=null&&actNote!=null?`${fr(part*100,0)} % classement + ${fr((1-part)*100,0)} % activité`:x.parse!=null?"classement seul (activité non relevée)":actNote!=null?"activité seule (aucun kill classé sur ces pulls)":"";
+  const formule=x.gameplay==null?"Pas assez de données."
+    :x.maitrise!=null&&x.base!=null?`<b>${fr(x.gameplay,0)}</b> = ${fr((1-PART_MAITRISE)*100,0)} % × (${baseTxt}) <b>${fr(x.base,0)}</b> + ${fr(PART_MAITRISE*100,0)} % × maîtrise de la spé <b>${fr(x.maitrise,0)}</b>`
+    :`<b>${fr(x.gameplay,0)}</b> = ${baseTxt}${x.base!=null?"":" "}`;
+  const tuile=(v,l,cls="")=>`<div class="nd-tuile ${cls}"><b>${v==null?"—":fr(v,0)}<small>/100</small></b><span>${l}</span></div>`;
+  const tuiles=`<div class="nd-tuiles">${tuile(x.parse,"Classement")}${tuile(actNote,"Activité")}${tuile(x.maitrise,"Maîtrise de la spé")}${tuile(x.gameplay,"Gameplay","final")}</div>`;
+  const kpi=(l,v,t)=>`<div class="nd-kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="t">${t||"&nbsp;"}</div></div>`;
+  const kpis=`<div class="nd-kpis">
+    ${kpi(`${unite} moyen`,big(debit),K&&K.montantTop?`top ${big(K.montantTop)} ${ecartTop(debit,K.montantTop)}`:"pas encore de référence du top")}
+    ${kpi("Sorts lancés / min",K?fr(K.cpm,1):"—",K&&K.cpmTop?`top ${fr(K.cpmTop,1)} ${ecartTop(K.cpm,K.cpmTop)}`:"")}
+    ${kpi("Activité",pc(x.act),`temps passé à lancer des sorts`)}
+    ${kpi("Combats analysés",`${x.pulls.length} pull${x.pulls.length>1?"s":""}`,mmss(dTot)+" de combat")}
+  </div>`;
+  // Explication des trois composantes.
+  const expl=`<div class="nd-grille">
+      <div><h5>Classement Warcraft Logs</h5><p>Ton ${unite} comparé à tous les joueurs de ta classe et ta spé sur le même boss, sur les kills classés : ${x.parse!=null?`<b>${fr(x.parse,0)}</b> veut dire que tu fais mieux que ${fr(x.parse,0)} % d'entre eux.`:"aucun kill classé dans la sélection (Warcraft Logs ne classe que les kills)."}</p></div>
+      <div><h5>Activité</h5><p>Part du combat passée à lancer des sorts : <b>${pc(x.act)}</b>. Barème ${x.role==="Soins"?"soigneur":"DPS et tank"} : ${pc(B.zero)} vaut 0, ${pc(B.cent)} vaut 100${actNote!=null?`, donc <b>${fr(actNote,0)}</b>`:""}.</p></div>
+      <div><h5>Maîtrise de la spé</h5><p>${x.maitrise!=null?`<b>${fr(x.maitrise,0)}</b> : 100, moins les points des écarts relevés dans les conseils ci-dessous (procs perdus, effets mal entretenus, gros sorts trop peu lancés, rotation, rangs). Compte pour ${fr(PART_MAITRISE*100,0)} % de la note.`:"Pas encore évaluée : il faut des données de jeu sur ces pulls et une fiche ou une référence du top pour la spé."}</p></div>
+    </div>`;
   const lignes=x.pulls.map(q=>{const an=q.act==null?null:borne((q.act-B.zero)/(B.cent-B.zero)*100);
     return `<tr><td>${q.lib}</td><td class="muted">${q.kill?"kill":fr(q.pv,0)+" % restants"}, ${mmss(q.d)}</td><td class="n">${big(q.debit)}</td><td class="n">${pc(q.act)}<small class="muted"> → ${an==null?"—":fr(an,0)}</small></td><td class="n">${q.parse==null?`<span class="muted" title="Warcraft Logs ne classe que les kills">—</span>`:fr(q.parse,0)}</td></tr>`;}).join("");
   return `<div class="nd">
+    ${tuiles}
     <div class="nd-formule">${formule}</div>
-    <div class="nd-grille">
-      <div><h5>Classement Warcraft Logs</h5><p>Ton ${unite} comparé à tous les joueurs de ta classe et ta spé sur le même boss, sur les kills classés par Warcraft Logs : ${x.parse!=null?`<b>${fr(x.parse,0)}</b> veut dire que tu fais mieux que ${fr(x.parse,0)} % d'entre eux`:"aucun kill classé dans la sélection"}. ${x.parse!=null?`Compte pour ${fr(part*100,0)}\u00a0% de la note${x.role==="Tank"?" (moins pour un tank, dont le DPS n'est pas le premier rôle)":""}.`:"Warcraft Logs ne classe que les kills : sans kill, la note repose sur l'activité seule."}</p></div>
-      <div><h5>Activité</h5><p>Part du combat passée à lancer des sorts : <b>${pc(x.act)}</b> en moyenne. Barème ${x.role==="Soins"?"soigneur":"DPS et tank"} : ${pc(B.zero)} vaut 0, ${pc(B.cent)} vaut 100${actNote!=null?`, donc <b>${fr(actNote,0)}</b>`:""}. ${x.parse!=null?`Compte pour ${fr((1-part)*100,0)}\u00a0% de la note.`:"Ici, c'est toute la note."}</p></div>
-    </div>
-    ${pistes.length?`<ul class="nd-pistes">${pistes.map(t=>`<li>${t}</li>`).join("")}</ul>`:""}
-    <table class="nd-pulls"><thead><tr><th>Pull</th><th>Issue</th><th class="n">${unite}</th><th class="n">Activité → note</th><th class="n">Classement</th></tr></thead><tbody>${lignes}</tbody></table>
+    ${kpis}
+    ${expl}
+    <details class="nd-det"><summary>Détail par pull</summary>
+    <table class="nd-pulls"><thead><tr><th>Pull</th><th>Issue</th><th class="n">${unite}</th><th class="n">Activité → note</th><th class="n">Classement</th></tr></thead><tbody>${lignes}</tbody></table></details>
     ${window.analyseSpe?window.analyseSpe(x):""}
   </div>`;
 }
