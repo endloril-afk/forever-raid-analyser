@@ -47,11 +47,12 @@ const sousSubis=(D,T)=>`<span><b>${big(D.subis/T)}</b> par seconde</span>${D.evi
 const soinsSoigneur=j=>j.soinsH!=null?j.soinsH:(j.role==="Soins"?j.soins:0);
 const surSoinsSoigneur=j=>j.surSoinsH!=null?j.surSoinsH:(j.role==="Soins"?j.surSoins:0);
 // Soutien des soigneurs, additionné sur plusieurs combats (même forme que côté serveur).
+function fusionRecus(a={},b={}){for(const [k,x] of Object.entries(b||{})){const y=a[k]||(a[k]={n:0,de:{}});y.n+=x.n||0;for(const [s,n] of Object.entries(x.de||{}))y.de[s]=(y.de[s]||0)+n;}return a;}
 function fusionSoutien(ds){const S={};
   ds.forEach(d=>Object.entries(d.soutien||{}).forEach(([nom,s])=>{
-    if(s.combats!=null){const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats+=s.combats;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});y.soi=Object.assign(y.soi||{},s.soi||{});
+    if(s.combats!=null){const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats+=s.combats;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});y.soi=Object.assign(y.soi||{},s.soi||{});y.recus=fusionRecus(y.recus,s.recus);
       for(const [k,v] of Object.entries(s.mana||{}))y.mana[k]=(y.mana[k]||0)+v;for(const [k,v] of Object.entries(s.pull||{}))y.pull[k]=(y.pull[k]||0)+v;for(const [k,v] of Object.entries(s.utilises||{}))y.utilises[k]=(y.utilises[k]||0)+v;return;}
-    const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats++;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});y.soi=Object.assign(y.soi||{},s.soi||{});
+    const y=S[nom]||(S[nom]={mana:{},pull:{},utilises:{},icones:{},ids:{},combats:0});y.combats++;Object.assign(y.icones,s.icones||{});Object.assign(y.ids,s.ids||{});y.soi=Object.assign(y.soi||{},s.soi||{});y.recus=fusionRecus(y.recus,s.recus);
     for(const [k,v] of Object.entries(s.mana||{}))y.mana[k]=(y.mana[k]||0)+v;(s.pull||[]).forEach(k=>y.pull[k]=(y.pull[k]||0)+1);for(const [k,v] of Object.entries(s.utilises||{}))y.utilises[k]=(y.utilises[k]||0)+v;}));
   return S;}
 // Infobulle Wowhead (Forever) sur une icône et son nom quand l'identifiant du sort est connu, sinon le nom au survol.
@@ -74,16 +75,18 @@ function panneauSoigneurs(R,J){
   // les potions, runes et objets (bijoux), et la régénération qui vient du stuff (Restore Mana).
   // Cachées : les talents et sorts propres à la classe du joueur (Litany of Light, Illumination, Evocation…).
   const EXT_MANA=/^(Restore Mana|Dark Rune|Demonic Rune|.*Mana Potion|.*Blessing of Wisdom|Judgement of Wisdom|Mana Spring|Mana Tide|Innervate|Hymn of Hope|Vampiric Touch|Replenishment)/;
-  const SOI_CONNUS=/^(Litany of Light|Illumination|Sanctified Judgement|Seal of Wisdom|Water Shield|Sudden Insight|Second Wind|Spiritual Guidance|Spirit Tap|Evocation|Life Tap|Dark Pact|Soul Leech|Rapture|Clearcasting|Improved Leader of the Pack|Mana Feed)/;
+  const POTION=/^(Restore Mana|.*Mana Potion)/;
+  const recus=s=>Object.entries(s.recus||{}).sort((a,b)=>b[1].n-a[1].n).map(([k,x])=>`<span>${tipNom(k,s,icoNom(s.icones[k],16))} <b>×${x.n}</b> <span class="muted">reçu${x.n>1?"s":""} de ${Object.entries(x.de).sort((a,b)=>b[1]-a[1]).map(([q,n])=>`${q==="soi"?"soi-même":q}${Object.keys(x.de).length>1?` (${n})`:""}`).join(", ")}</span></span>`).join("");
+  const SOI_CONNUS=/^(Litany of Light|Illumination|Sanctified Judgement|Seal of Wisdom|Water Shield|Sudden Insight|Spiritual Guidance|Spirit Tap|Evocation|Life Tap|Dark Pact|Soul Leech|Rapture|Clearcasting|Improved Leader of the Pack|Mana Feed)/;
   const ext=n=>Object.entries(S[n].mana).filter(([k])=>!SOI_CONNUS.test(k)&&(EXT_MANA.test(k)||/^inv_/.test(S[n].icones?.[k]||"")||!(S[n].soi||{})[k]));
   const tot=n=>ext(n).reduce((s,[,v])=>s+v,0);
   const L=[...Hs].sort((a,b)=>tot(b.nom)-tot(a.nom)),mx=Math.max(1,...L.map(j=>tot(j.nom)));
-  h+=`<h3 style="margin-top:18px">Regen mana</h3><div class="muted small">Mana reçu pendant les combats, par soigneur : ce que donnent les autres joueurs (bénédictions, totems, Innervate, Power Infusion…) et les objets (potions, runes, bijoux). Les talents propres à la classe et la régénération passive (esprit, mp5) ne sont pas comptés.</div>
+  h+=`<h3 style="margin-top:18px">Regen mana</h3><div class="muted small">Mana reçu pendant les combats, par soigneur : ce que donnent les autres joueurs (bénédictions, Jugement de sagesse, totems) et les objets (potions, runes, bijoux). Innervate et Power Infusion augmentent la régénération sans apparaître comme du mana dans les logs : ils sont listés avec le nombre de fois reçus et qui les a donnés. Les talents propres à la classe et la régénération passive (esprit, mp5) ne sont pas comptés.</div>
     <div class="regen">${L.map(j=>{const s=S[j.nom],src=ext(j.nom).sort((a,b)=>b[1]-a[1]);
       return `<div class="regen-j"><div class="bar"><span class="lbl">${nom(j)}</span><span class="trk"><span class="fill" style="width:${100*tot(j.nom)/mx}%;background:#3f7fc0"></span></span><span class="val">${big(tot(j.nom))}</span></div>
-        <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${tipNom(k,s,icoNom(s.icones[k],16))} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}</div></div>`;}).join("")}</div>`;
+        <div class="regen-src">${src.slice(0,6).map(([k,v])=>`<span>${tipNom(k,s,icoNom(s.icones[k],16))}${POTION.test(k)?` <span class="muted">(potion)</span>`:""} <b>${big(v)}</b></span>`).join("")}${src.length>6?`<span class="muted">+ ${src.length-6} autres</span>`:""}${recus(s)}</div></div>`;}).join("")}</div>`;
   h+=`<h3 style="margin-top:18px">Consommables</h3><div class="muted small">Actifs au pull (élixirs, flacons, nourriture) et utilisés pendant le combat (potions, runes). Le nombre indique sur combien de combats.</div>
-    <div class="consos">${L.map(j=>{const s=S[j.nom],pu=Object.entries(s.pull).sort((a,b)=>b[1]-a[1]),ut=Object.entries(s.utilises).sort((a,b)=>b[1]-a[1]);
+    <div class="consos">${L.map(j=>{const s=S[j.nom],pu=Object.entries(s.pull).filter(([k])=>!/^inv_/.test(s.icones[k]||"")||/^inv_(potion|misc_food|drink|misc_fish|scroll|stone|misc_rune|misc_coin|alchemy)/.test(s.icones[k]||"")).sort((a,b)=>b[1]-a[1]),ut=Object.entries(s.utilises).filter(([k])=>!SOI_CONNUS.test(k)).sort((a,b)=>b[1]-a[1]);
       return `<div class="conso-j"><span class="lbl">${nom(j)}</span><div class="conso-l">${pu.map(([k,v])=>`<span class="conso" title="Actif au pull sur ${v} combat${v>1?"s":""} sur ${s.combats}">${tipNom(k,s,icoNom(s.icones[k],16))}<b>${v}/${s.combats}</b></span>`).join("")}${ut.map(([k,v])=>`<span class="conso utilise" title="Utilisé ${v} fois">${tipNom(k,s,icoNom(s.icones[k],16))}<b>×${v}</b></span>`).join("")||(pu.length?"":`<span class="muted small">aucun</span>`)}</div></div>`;}).join("")}</div>`;
   return h;
 }
