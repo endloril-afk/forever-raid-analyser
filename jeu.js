@@ -288,6 +288,8 @@ window.FICHES_JEU = {
   const n1 = (v) => (v == null ? "—" : (Math.round(v * 10) / 10).toString().replace(".", ","));
   const mmss = (s) => (s == null ? "—" : Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0"));
   const base = (n) => (n || "").replace(/ \(Rank \d+\)$/, "");
+  // Buffs donnés par un autre joueur qui changent le résultat (mêmes noms que côté moteur).
+  const EXTERNES = ["Innervate", "Power Infusion", "Bloodlust", "Heroism", "Mana Tide", "Mana Tide Totem", "Blessing of Sacrifice", "Pain Suppression", "Symbol of Hope"];
   // Objets reconnus par leur nom quand l'icône manque (anciennes données) : potions, runes, pierres, eaux bénites…
   // Effets qui apparaissent comme des « sorts lancés » sans en être (procs, auras de boss) : hors rotation.
   const PAS_UN_SORT = /Weakness$|Ready!$|^Eureka|^Analyzing|^Missile Barrage$|^Clearcasting$|^Heating Up$|^Fingers of Frost$|^Damage Sigmoid$|^Melee$|^Auto Shot$|^Shoot$/;
@@ -342,7 +344,7 @@ window.FICHES_JEU = {
       }
       for (const [nom, u] of Object.entries(J.entretien || {})) entDur[nom] = (entDur[nom] || 0) + u * J.d;
       for (const [nom, u] of Object.entries(J.dots || {})) dotDur[nom] = (dotDur[nom] || 0) + u * J.d;
-      for (const [nom, e] of Object.entries(J.externes || {})) { const y = (moi.externes[nom] ||= { n: 0, s: 0 }); y.n += e.n; y.s += e.s; }
+      for (const [nom, e] of Object.entries(J.externes || {})) if (EXTERNES.includes(nom)) { const y = (moi.externes[nom] ||= { n: 0, s: 0 }); y.n += e.n; y.s += e.s; }
       const R0 = (window.REFS_JEU || {})[`${q.enc}|${q.diff}|${x.classe}|${q.spe || x.spe}`];
       if (R0) refs.push({ R: normRef(R0), poids: J.d });
     }
