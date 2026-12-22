@@ -36,6 +36,13 @@ export const FILTRE_BUFFS = `ability.name in (${SUIVIS.map((n) => `"${n}"`).join
 export const FILTRE_DOTS = `ability.name in (${DOTS.map((n) => `"${n}"`).join(", ")})`;
 // Les journaux de Forever donnent parfois le rang dans le nom (« Regrowth (Rank 9) ») : on compte par sort.
 export const base = (n) => (n || "").replace(/ \(Rank \d+\)$/, "");
+// Les noms des buffs et affaiblissements portent souvent leur rang (« Flame Shock (Rank 5) ») : un filtre par nom les rate.
+// On filtre donc par identifiant, à partir de la liste des sorts du rapport (masterData).
+export const filtreIds = (AB, noms) => {
+  const set = new Set(noms);
+  const ids = Object.values(AB).filter((a) => set.has(base(a.name))).map((a) => a.gameID);
+  return ids.length ? `ability.id in (${ids.join(", ")})` : "ability.id = -1";
+};
 const esc = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 
 const DUREE_MIN = 45000; // pulls trop courts ignorés (ms)
@@ -150,8 +157,8 @@ export async function jeuDuCombat(wcl, code, f, AB, acteurs, tables) {
     return out;
   };
   const casts = await tous("Casts", 'type = "cast"');
-  const buffs = await tous("Buffs", FILTRE_BUFFS);
-  const dots = await tous("Debuffs", FILTRE_DOTS, "Enemies");
+  const buffs = await tous("Buffs", filtreIds(AB, SUIVIS));
+  const dots = await tous("Debuffs", filtreIds(AB, DOTS), "Enemies");
   const parActeur = (L, champ) => { const m = {}; for (const e of L) (m[e[champ]] ||= []).push(e); return m; };
   const C = parActeur(casts, "sourceID"), B = parActeur(buffs, "sourceID"), R = parActeur(buffs, "targetID"), D = parActeur(dots, "sourceID");
   const res = {};
@@ -224,18 +231,22 @@ export async function chargerJeuRef(wcl, { enc, diff, classe, spe, role, ilvl },
         masterData { abilities { gameID name icon } }
         fights(fightIDs: [${x.report.fightID}]) { id startTime endTime }
         t: table(fightIDs: [${x.report.fightID}], dataType: ${role === "Soins" ? "Healing" : "DamageDone"})
-        c: events(fightIDs: [${x.report.fightID}], dataType: Casts, filterExpression: "${esc(filtreNom + ' and type = "cast"')}", limit: 10000) { data }
-        b: events(fightIDs: [${x.report.fightID}], dataType: Buffs, filterExpression: "${esc(filtreNom + " and " + FILTRE_BUFFS)}", limit: 10000) { data }
-        r: events(fightIDs: [${x.report.fightID}], dataType: Buffs, filterExpression: "${esc(`target.name = "${x.name}" and ` + FILTRE_BUFFS)}", limit: 10000) { data }
-        d: events(fightIDs: [${x.report.fightID}], dataType: Debuffs, hostilityType: Enemies, filterExpression: "${esc(filtreNom + " and " + FILTRE_DOTS)}", limit: 10000) { data } } } }`);
+        c: events(fightIDs: [${x.report.fightID}], dataType: Casts, filterExpression: "${esc(filtreNom + ' and type = "cast"')}", limit: 10000) { data } } } }`);
       const rep = q.reportData?.report;
       const f = rep?.fights?.[0];
       if (!f) continue;
       const AB = Object.fromEntries((rep.masterData?.abilities || []).map((a) => [a.gameID, a]));
+      // Deuxième requête : buffs, buffs reçus et affaiblissements, filtrés par identifiant de sort.
+      const fb = filtreIds(AB, SUIVIS), fd = filtreIds(AB, DOTS);
+      const q2 = await wcl.gql(`query { reportData { report(code: "${x.report.code}") {
+        b: events(fightIDs: [${x.report.fightID}], dataType: Buffs, filterExpression: "${esc(filtreNom + " and " + fb)}", limit: 10000) { data }
+        r: events(fightIDs: [${x.report.fightID}], dataType: Buffs, filterExpression: "${esc(`target.name = "${x.name}" and ` + fb)}", limit: 10000) { data }
+        d: events(fightIDs: [${x.report.fightID}], dataType: Debuffs, hostilityType: Enemies, filterExpression: "${esc(filtreNom + " and " + fd)}", limit: 10000) { data } } } }`).catch(() => null);
+      const rep2 = q2?.reportData?.report || {};
       const ligne = (rep.t?.data?.entries || []).find((e) => e.name === x.name);
       const casts = rep.c?.data || [];
       const id = casts[0]?.sourceID ?? ligne?.id;
-      analyses.push(analyserJoueur({ casts, buffs: rep.b?.data || [], recus: rep.r?.data || [], dots: rep.d?.data || [], montants: ligne?.abilities, AB, debut: f.startTime, fin: f.endTime, id }));
+      analyses.push(analyserJoueur({ casts, buffs: rep2.b?.data || [], recus: rep2.r?.data || [], dots: rep2.d?.data || [], montants: ligne?.abilities, AB, debut: f.startTime, fin: f.endTime, id }));
       joueurs.push({ nom: x.name, guilde: x.guild?.name, ilvl: x.bracketData, montant: Math.round(x.amount) });
     } catch {}
   }
