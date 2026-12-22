@@ -406,9 +406,12 @@ function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
     const pen={},raisons={};
     for(const rg of ((guide&&guide.analyse)||[]).filter(r=>POIDS_ERREUR[r.regle]))
       for(const e of erreursPull(D,rg)){pen[e.nom]=(pen[e.nom]||0)+(POIDS_ERREUR[rg.regle]||6);(raisons[e.nom]||={})[rg.capacite]=((raisons[e.nom]||{})[rg.capacite]||0)+1;}
+    // Équipement : médiane du niveau d'objet du raid sur ce pull, pour repérer les joueurs en retard.
+    const ilsPull=Object.values(D.stuff||{}).map(s=>s.il).filter(v=>v>0).sort((a,b)=>a-b),medIl=ilsPull.length?ilsPull[Math.floor(ilsPull.length/2)]:null;
     const morts={};(D.mortsListe||[]).filter(m=>m.comptee).forEach(m=>{morts[m.nom]=(morts[m.nom]||0)+1;pen[m.nom]=(pen[m.nom]||0)+POIDS_MORT;});
     for(const j of D.joueurs){
-      const x=J.get(j.nom)||{nom:j.nom,classe:j.classe,spe:j.spe,role:j.role,strat:[],actif:[],parse:[],raisons:{},morts:0,pulls:[]};
+      const x=J.get(j.nom)||{nom:j.nom,classe:j.classe,spe:j.spe,role:j.role,strat:[],actif:[],parse:[],raisons:{},morts:0,pulls:[],equip:[],equipPulls:[]};
+      const st=D.stuff&&D.stuff[j.nom]; if(st){const n=noteStuff(st,medIl);x.equip.push(n.note);x.equipPulls.push({lib:(plusieursBoss&&boss?boss+", ":"")+"pull "+p.num,s:st,...n});}
       x.strat.push(borne(100-(pen[j.nom]||0)));
       const act=j.role==="Soins"?j.actifS:j.actifD; if(act!=null) x.actif.push(act);
       const prs=D.parse&&D.parse[j.nom]!=null?D.parse[j.nom]:null;
@@ -431,13 +434,31 @@ function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
     // Maîtrise de la spé (analyse de la spé : procs, entretien, temps de recharge, rotation) : 25 % de la note quand elle existe.
     const maitrise=window.scoreSpe?window.scoreSpe(x):null;
     const gameplay=maitrise!=null&&base!=null?(1-PART_MAITRISE)*base+PART_MAITRISE*maitrise:base!=null?base:maitrise;
-    return {...x,strat:moy(x.strat),nbPulls:x.strat.length,act,parse,base,maitrise,gameplay};
+    return {...x,strat:moy(x.strat),nbPulls:x.strat.length,act,parse,base,maitrise,gameplay,equipNote:moy(x.equip)};
   }).sort((a,b)=>(b.strat+(b.gameplay??b.strat))-(a.strat+(a.gameplay??a.strat)));
 }
 // Barème de l'activité (temps passé à lancer des sorts) converti en note sur 100.
 const BAREME_ACT=r=>r==="Soins"?{zero:.3,cent:.85}:{zero:.5,cent:.95};
 const partParse=r=>r==="DPS"?.7:r==="Soins"?.6:.5;
 const PART_MAITRISE=.25;
+// Note d'équipement d'un pull : 100, moins 10 par enchantement obligatoire manquant, 4 par enchantement de tête ou d'épaules,
+// 5 pour une arme sans huile ni pierre, 2 par niveau d'objet sous la médiane du raid (20 au plus).
+const POIDS_STUFF={m:10,c:4,h:5,il:2,ilMax:20};
+function noteStuff(s,medIl){
+  const retard=medIl!=null?Math.max(0,medIl-s.il):0;
+  const pM=s.m.length*POIDS_STUFF.m,pC=s.c.length*POIDS_STUFF.c,pH=s.h?POIDS_STUFF.h:0,pI=Math.min(POIDS_STUFF.ilMax,Math.round(retard*POIDS_STUFF.il));
+  return {note:borne(100-pM-pC-pH-pI),pM,pC,pH,pI,retard,medIl};
+}
+function detailEquip(x){
+  if(!x.equipPulls.length) return "";
+  const der=x.equipPulls[x.equipPulls.length-1];
+  const puce=(it,cls)=>`<span class="st-puce ${cls}">${icoObjet(itCourt(it),18)}<span>${EMPL[it[0]]}</span></span>`;
+  const lignes=x.equipPulls.map(q=>`<tr><td>${q.lib}</td><td class="n"><b>${fr(q.note,0)}</b></td><td>${q.s.m.length?q.s.m.map(it=>puce(it,"ko")).join(" "):`<span class="muted">—</span>`}</td><td>${q.s.c.length?q.s.c.map(it=>puce(it,"moyen")).join(" "):`<span class="muted">—</span>`}</td><td>${q.s.h?"sans huile ni pierre":`<span class="muted">ok</span>`}</td><td class="n">${fr(q.s.il,0)}${q.medIl!=null?` <span class="muted">/ ${fr(q.medIl,0)}</span>`:""}</td></tr>`).join("");
+  return `<div class="nd"><div class="nd-tuiles"><div class="nd-tuile final"><b>${fr(x.equipNote,0)}<small>/100</small></b><span>Équipement</span></div></div>
+    <div class="nd-formule"><b>${fr(x.equipNote,0)}</b> = moyenne des pulls. Chaque pull : 100, moins ${POIDS_STUFF.m} par enchantement obligatoire manquant, ${POIDS_STUFF.c} par enchantement de tête ou d'épaules manquant, ${POIDS_STUFF.h} pour une arme sans huile ni pierre, ${POIDS_STUFF.il} par niveau d'objet sous la médiane du raid (${POIDS_STUFF.ilMax} au plus).</div>
+    <p class="small">Au dernier pull : ${der.pM?`<b>−${der.pM}</b> enchantements obligatoires, `:""}${der.pC?`<b>−${der.pC}</b> tête et épaules, `:""}${der.pH?`<b>−${der.pH}</b> arme, `:""}${der.pI?`<b>−${der.pI}</b> niveau d'objet (${fr(der.retard,1)} sous la médiane), `:""}${der.pM+der.pC+der.pH+der.pI?"":"rien à reprocher, "}note ${fr(der.note,0)}.</p>
+    <table class="nd-pulls"><thead><tr><th>Pull</th><th class="n">Note</th><th>Enchantements manquants</th><th>Tête / épaules</th><th>Arme</th><th class="n">Niveau / médiane</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
+}
 // Écart avec le top en badge coloré : vert à ±10 %, orange jusqu'à −30 %, rouge au-delà.
 const ecartTop=(v,ref)=>{if(v==null||!ref)return "";const e=(v/ref-1)*100,c=e>=-10?"ok":e>=-30?"moyen":"ko";return `<span class="ecart ${c}">${e>=0?"+":""}${Math.round(e)}\u00a0% vs top</span>`;};
 const pc=v=>v==null?"—":fr(100*v,0)+"\u00a0%";
@@ -503,9 +524,9 @@ function blocNotes(liste,titre){
   const moyenne=x=>x.gameplay==null?x.strat:(x.strat+x.gameplay)/2;
   return `<section class="notes-joueurs"><h3>${titre}</h3>
     <p class="muted small">Strat : 100 par pull, moins ${POIDS_ERREUR.evitable} par mécanique évitable prise, ${POIDS_ERREUR.hors_tank} par frappe de tank prise hors tank, ${POIDS_ERREUR.anormal} par débuff gardé trop longtemps ou placement trop serré, ${POIDS_MORT} par mort comptée. Gameplay : classement Warcraft Logs de la spé sur les kills, et temps d'activité sur tous les pulls. Note : moyenne des deux. Couleurs : qualité d'objet, de Médiocre à Légendaire. Le détail des erreurs est dans l'onglet Mécaniques.</p>
-    <table class="notes"><thead><tr><th>Joueur</th><th>Rôle</th><th>Strat</th><th>Gameplay</th><th>Note</th></tr></thead>
-    <tbody>${L.map(x=>`<tr><td class="qui">${nom(x)}</td><td class="muted">${x.role}</td>${cellule(x.strat,"s")}${cellule(x.gameplay,x.gameplay==null?null:"g")}${cellule(moyenne(x))}</tr><tr class="note-det" hidden data-s="${encodeURIComponent(detailStrat(x))}" data-g="${encodeURIComponent(x.gameplay==null?"":detailGameplay(x))}"><td colspan="5"></td></tr>`).join("")}</tbody></table>
-    <p class="muted small">Cliquez sur une note de strat ou de gameplay pour voir son détail.</p></section>`;
+    <table class="notes"><thead><tr><th>Joueur</th><th>Rôle</th><th>Strat</th><th>Gameplay</th><th>Équipement</th><th>Note</th></tr></thead>
+    <tbody>${L.map(x=>`<tr><td class="qui">${nom(x)}</td><td class="muted">${x.role}</td>${cellule(x.strat,"s")}${cellule(x.gameplay,x.gameplay==null?null:"g")}${cellule(x.equipNote,x.equipNote==null?null:"e")}${cellule(moyenne(x))}</tr><tr class="note-det" hidden data-s="${encodeURIComponent(detailStrat(x))}" data-g="${encodeURIComponent(x.gameplay==null?"":detailGameplay(x))}" data-e="${encodeURIComponent(x.equipNote==null?"":detailEquip(x))}"><td colspan="6"></td></tr>`).join("")}</tbody></table>
+    <p class="muted small">Cliquez sur une note de strat, de gameplay ou d'équipement pour voir son détail. La note d'équipement est affichée à part et n'entre pas dans la note finale.</p></section>`;
 }
 function vueBoss(r,s){
   const b=r.bosses[etat.b];
