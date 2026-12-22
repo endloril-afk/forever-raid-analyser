@@ -141,9 +141,10 @@ export function resumerPull(t, fight, roles, coupureWipe) {
 function fusionSoutien(details) {
   const S = {};
   for (const d of details) for (const [nom, s] of Object.entries(d.soutien || {})) {
-    const y = (S[nom] ||= { mana: {}, pull: {}, utilises: {}, icones: {}, combats: 0 });
+    const y = (S[nom] ||= { mana: {}, pull: {}, utilises: {}, icones: {}, ids: {}, combats: 0 });
     y.combats++;
     Object.assign(y.icones, s.icones || {});
+    Object.assign(y.ids, s.ids || {});
     for (const [k, v] of Object.entries(s.mana || {})) y.mana[k] = (y.mana[k] || 0) + v;
     for (const k of s.pull || []) y.pull[k] = (y.pull[k] || 0) + 1;
     for (const [k, v] of Object.entries(s.utilises || {})) y.utilises[k] = (y.utilises[k] || 0) + v;
@@ -407,7 +408,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           m: events(fightIDs: [${f.id}], dataType: Resources, filterExpression: "resourceChangeType = 0", limit: 10000) { data }
           ci: events(fightIDs: [${f.id}], dataType: CombatantInfo, limit: 100) { data } } } }`)).reportData?.report || {};
         const S = {};
-        const de = (id) => (S[acteurs[id]?.nom] ||= { mana: {}, pull: [], utilises: {}, icones: {} });
+        const de = (id) => (S[acteurs[id]?.nom] ||= { mana: {}, pull: [], utilises: {}, icones: {}, ids: {} });
         for (const e of r.m?.data || []) {
           if (e.type !== "resourcechange" || !acteurs[e.targetID]) continue;
           const ab = AB[e.abilityGameID], nom = ab?.name || `Sort ${e.abilityGameID}`, gain = (e.resourceChange || 0) - (e.waste || 0);
@@ -415,6 +416,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           const s = de(e.targetID);
           s.mana[nom] = (s.mana[nom] || 0) + gain;
           if (ab?.icon) s.icones[nom] = ab.icon;
+          if (e.abilityGameID) s.ids[nom] = e.abilityGameID;
           if (/^inv_/.test(ab?.icon || "") && e.sourceID === e.targetID) s.utilises[nom] = (s.utilises[nom] || 0) + 1;
         }
         for (const e of r.ci?.data || []) {
@@ -422,7 +424,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           const s = de(e.sourceID);
           const au = (e.auras || []).filter((x) => /^inv_/.test(x.icon || "") && !/xp boost/i.test(x.name || ""));
           s.pull = [...new Set(au.map((x) => x.name))];
-          for (const x of au) s.icones[x.name] = x.icon;
+          for (const x of au) { s.icones[x.name] = x.icon; if (x.ability) s.ids[x.name] = x.ability; }
         }
         soutien[f.id] = S;
       } catch {}
