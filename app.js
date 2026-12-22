@@ -97,7 +97,7 @@ function fusionSoutien(ds){const S={};
   return S;}
 // Infobulle Wowhead (Forever) sur une icône et son nom quand l'identifiant du sort est connu, sinon le nom au survol.
 const tipSort=(k,s,contenu)=>{const id=s&&s.ids&&s.ids[k];const fr=typeof LANGUE!=="undefined"&&LANGUE==="fr";
-  return id?`<a class="ws" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${id}" target="_blank" rel="noopener" data-wowhead="spell=${id}&domain=${fr?"fr.forever":"forever"}">${contenu}</a>`:`<span class="ws-tip" title="${String(k).replace(/"/g,"&quot;")}">${contenu}</span>`;};
+  return id?`<a class="ws" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${id}" target="_blank" rel="noopener" data-wowhead="spell=${id}&domain=${fr?"fr.forever":"forever"}"${/</.test(contenu)?' data-wh-rename-link="false"':""}>${contenu}</a>`:`<span class="ws-tip" title="${String(k).replace(/"/g,"&quot;")}">${contenu}</span>`;};
 // Icône puis nom : seul le nom est un lien, pour que Wowhead le traduise sans effacer l'icône.
 const tipNom=(k,s,ico)=>`${ico}${tipSort(k,s,k)}`;
 const icoNom=(src,n,t=18)=>src?`<img class="ico" width="${t}" height="${t}" loading="lazy" alt="" src="https://render.worldofwarcraft.com/us/icons/56/${src.replace(/\.jpg$/,"")}.jpg" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://wow.zamimg.com/images/wow/icons/large/${src}'}else this.style.visibility='hidden'">`:"";
@@ -172,7 +172,7 @@ let LANGUE=(()=>{try{const v=localStorage.getItem("raidrecap-langue");if(v==="fr
 function choisirLangue(l){LANGUE=l;try{localStorage.setItem("raidrecap-langue",l)}catch(e){};majLangue();rendre();}
 function majLangue(){const el=document.getElementById("langue");if(el)el.innerHTML=["fr","en"].map(l=>`<button class="${l===LANGUE?"on":""}" onclick="choisirLangue('${l}')" title="Infobulles des sorts ${l==="fr"?"en français (client FR)":"en anglais (client EN)"}">${l.toUpperCase()}</button>`).join("");}
 const lienSort=(nom,contenu,cls="")=>{const x=SORTS[nom];if(!x)return contenu;const fr=LANGUE==="fr";
-  return `<a class="ws ${cls}" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${x.id}" target="_blank" rel="noopener" data-wowhead="spell=${x.id}&domain=${fr?"fr.forever":"forever"}" onclick="event.stopPropagation()">${contenu}</a>`;};
+  return `<a class="ws ${cls}" href="https://www.wowhead.com/forever/${fr?"fr/":""}spell=${x.id}" target="_blank" rel="noopener" data-wowhead="spell=${x.id}&domain=${fr?"fr.forever":"forever"}"${/</.test(contenu)?' data-wh-rename-link="false"':""} onclick="event.stopPropagation()">${contenu}</a>`;};
 const icone=(nom,t=18)=>{const x=SORTS[nom];return x?lienSort(nom,`<img class="ico-sort" src="${urlIcone(x.icone)}" width="${t}" height="${t}" alt="" loading="lazy" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://wow.zamimg.com/images/wow/icons/large/${x.icone}'}else this.style.visibility='hidden'">`):"";};
 const nomSort=nom=>`${icone(nom)}${lienSort(nom,nom,"nom-sort")}`;
 
@@ -713,11 +713,11 @@ function vueSurBoss(rg,tous){const n=[rg.capacite,...(rg.alias||[])];if(rg.regle
 function enteteQualite(guide,pulls,tous=pulls,top=null){
   const R=(guide&&guide.analyse)||[];
   const tuiles=R.map(rg=>{const t=tauxErreur(rg,pulls,top);if(!t)return "";
-    if(!vueSurBoss(rg,tous)||t.neutre) return `<div class="qtuile neutre" title="Personne n'a été touché sur ce boss, ou la capacité porte un autre nom dans les logs."><div class="qicone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M8 12h8"/></svg></div><div class="qnom">${rg.capacite}</div><div class="qqual">—</div><div class="qdet">${t.neutre&&vueSurBoss(rg,tous)?t.detail:"aucun dégât relevé sur ce boss"}</div></div>`;const q=qualite(t.e);const ty=MECA.get(rg.capacite);
+    if(!vueSurBoss(rg,tous)||t.neutre) return `<div class="qtuile neutre" title="Personne n'a été touché sur ce boss, ou la capacité porte un autre nom dans les logs."><div class="qicone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M8 12h8"/></svg></div><div class="qnom">${SORTS[rg.capacite]?lienSort(rg.capacite,rg.capacite):rg.capacite}</div><div class="qqual">—</div><div class="qdet">${t.neutre&&vueSurBoss(rg,tous)?t.detail:"aucun dégât relevé sur ce boss"}</div></div>`;const q=qualite(t.e);const ty=MECA.get(rg.capacite);
     const gl=GLYPHES[ty==="evitable_hors_tank"?"evitable":ty]||GLYPHES.defaut;
     return `<div class="qtuile" style="--q:${q.c}" onclick="document.getElementById('mc-${rg.capacite.replace(/\W+/g,'-')}')?.scrollIntoView({behavior:'smooth',block:'center'})" title="${rg.capacite} : ${t.detail} — ${q.nom} (${q.txt})">
       <div class="qicone">${SORTS[rg.capacite]?lienSort(rg.capacite,`<img src="${urlIcone(SORTS[rg.capacite].icone)}" alt="" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://wow.zamimg.com/images/wow/icons/large/${SORTS[rg.capacite].icone}'}else this.style.visibility='hidden'">`):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${gl}</svg>`}</div>
-      <div class="qnom">${rg.capacite}</div><div class="qqual">${q.nom}</div><div class="qdet">${t.detail}</div></div>`;}).filter(Boolean);
+      <div class="qnom">${SORTS[rg.capacite]?lienSort(rg.capacite,rg.capacite):rg.capacite}</div><div class="qqual">${q.nom}</div><div class="qdet">${t.detail}</div></div>`;}).filter(Boolean);
   if(!tuiles.length) return "";
   return `<section class="qentete"><div class="qtitre"><h3>Mécaniques ${pulls.length===1?"de ce pull":"du combat"}</h3>
     <span class="qleg">${QUALITES.slice().reverse().map(q=>`<span style="--q:${q.c}"><i></i>${q.nom}</span>`).join("")}</span></div>
