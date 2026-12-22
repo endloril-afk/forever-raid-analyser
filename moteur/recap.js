@@ -403,6 +403,8 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
   // (auras de type élixir, flacon, nourriture au pull ; potions et runes de mana pendant le combat).
   const soutien = {};
   const jeuParFight = {};
+  // Équipement de chaque joueur au début de chaque combat (CombatantInfo) : [emplacement, id, qualité, niveau, enchant permanent, enchant temporaire, icône].
+  const stuffParFight = {};
   try {
     const qa = await wcl.gql(`query { reportData { report(code: "${code}") { masterData { abilities { gameID name icon } } } } }`);
     const AB = Object.fromEntries((qa.reportData?.report?.masterData?.abilities || []).map((x) => [x.gameID, x]));
@@ -455,6 +457,10 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
         }
         for (const e of r.ci?.data || []) {
           if (!acteurs[e.sourceID]) continue;
+          if (Array.isArray(e.gear) && e.gear.length) {
+            const items = e.gear.map((g, i) => g?.id ? [i, g.id, g.quality ?? 1, g.itemLevel || 0, g.permanentEnchant ? 1 : 0, g.temporaryEnchant ? 1 : 0, (g.icon || "").replace(/\.jpg$/, "")] : null).filter(Boolean);
+            (stuffParFight[f.id] ||= {})[acteurs[e.sourceID].nom] = items;
+          }
           const s = de(e.sourceID);
           // Consommables actifs au pull : flacons, élixirs, nourriture, pierres et huiles (pas les talents à icône d'objet).
           const au = (e.auras || []).filter((x) => /^inv_(potion|misc_food|drink|misc_fish|scroll|stone|misc_rune|misc_coin_.*|alchemy)/.test(x.icon || "") && !/xp boost/i.test(x.name || ""));
@@ -519,6 +525,8 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
       coupureWipe,
       sorts,
       recap: agreger(details),
+      // Dernier équipement vu pour chaque joueur sur les combats de la zone.
+      stuff: (() => { const o = {}; for (const f of [...fz].sort((a, b) => a.startTime - b.startTime)) Object.assign(o, stuffParFight[f.id] || {}); return Object.keys(o).length ? o : undefined; })(),
       bosses: [...bosses.values()],
     });
   }
