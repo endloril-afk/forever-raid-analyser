@@ -137,6 +137,20 @@ export function resumerPull(t, fight, roles, coupureWipe) {
 }
 
 // Somme de plusieurs pulls (récap d'un boss ou d'un raid).
+// Équipement : enchantements manquants (obligatoires et conseillés), arme sans huile, niveau moyen.
+// items : [emplacement, id, qualité, niveau, enchant permanent, enchant temporaire, icône].
+const ENCH_OBLIG = [1, 4, 6, 7, 8, 9, 14, 15], ENCH_CONSEIL = [0, 2];
+export function resumerStuff(items) {
+  const par = Object.fromEntries(items.map((it) => [it[0], it]));
+  const comptes = items.filter((it) => ![3, 18].includes(it[0]) && it[3] > 0);
+  const il = comptes.length ? Math.round((comptes.reduce((s, it) => s + it[3], 0) / comptes.length) * 10) / 10 : 0;
+  const oblig = [...ENCH_OBLIG];
+  if (par[16] && /^inv_(shield|sword|axe|mace|hammer|weapon|dagger|staff|spear|throwingaxe)/.test(par[16][6])) oblig.push(16);
+  const court = (it) => [it[0], it[1], it[2], it[6]];
+  const o = { il, m: oblig.filter((i) => par[i] && !par[i][4]).map((i) => court(par[i])), c: ENCH_CONSEIL.filter((i) => par[i] && !par[i][4]).map((i) => court(par[i])) };
+  if (par[15] && !par[15][5]) o.h = 1;
+  return o;
+}
 function fusionRecus(a = {}, b = {}) {
   for (const [k, x] of Object.entries(b || {})) { const y = (a[k] ||= { n: 0, de: {} }); y.n += x.n || 0; for (const [s, n] of Object.entries(x.de || {})) y.de[s] = (y.de[s] || 0) + n; }
   return a;
@@ -494,6 +508,7 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
       if (adds[f.id]) detail.adds = adds[f.id];
       if (interr[f.id]) detail.interr = interr[f.id];
       if (jeuParFight[f.id]) detail.jeu = jeuParFight[f.id];
+      if (stuffParFight[f.id]) detail.stuff = Object.fromEntries(Object.entries(stuffParFight[f.id]).filter(([nom]) => detail.joueurs.some((j) => j.nom === nom)).map(([nom, items]) => [nom, resumerStuff(items)]));
       if (soutien[f.id]) detail.soutien = Object.fromEntries(Object.entries(soutien[f.id]).filter(([nom]) => detail.joueurs.some((j) => j.nom === nom && j.role === "Soins")));
       details.push(detail);
       const cle = `${f.encounterID}-${f.difficulty}`;
