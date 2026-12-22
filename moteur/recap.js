@@ -408,7 +408,10 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
     const AB = Object.fromEntries((qa.reportData?.report?.masterData?.abilities || []).map((x) => [x.gameID, x]));
     // Buffs de mana donnés par un joueur (Innervate, Power Infusion…) : ce sont des auras, pas des gains de mana dans les logs.
     const BUFFS_MANA = /^(Innervate|Power Infusion|Mana Tide|Hymn of Hope)/;
-    const idsBuffsMana = Object.values(AB).filter((x) => BUFFS_MANA.test(x.name || "")).map((x) => x.gameID);
+    // Consommables (flacons, élixirs, nourriture…) : pris aussi pendant ou entre les pulls, donc pas toujours dans l'instantané du début de combat.
+    const CONSO_ICO = /^inv_(potion|misc_food|drink|misc_fish|scroll|stone|misc_rune|misc_coin_.*|alchemy)/;
+    const idsConso = new Set(Object.values(AB).filter((x) => CONSO_ICO.test(x.icon || "") && !/xp boost/i.test(x.name || "")).map((x) => x.gameID));
+    const idsBuffsMana = [...Object.values(AB).filter((x) => BUFFS_MANA.test(x.name || "")).map((x) => x.gameID), ...idsConso];
     // Jeu de chaque joueur (sorts, rangs, procs, entretien) : seulement à la demande (moteur automatique).
     if (jeu) for (const f of fights) { try { const r = await jeuDuCombat(wcl, code, f, AB, acteurs, tables[f.id]); if (r) jeuParFight[f.id] = r; } catch {} }
     for (const f of fights) {
@@ -436,8 +439,15 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
             s._dernier[nom] = e.timestamp;
           }
         }
+        const pris = {};
         for (const e of r.bm?.data || []) {
-          if (e.type !== "applybuff" || !acteurs[e.targetID]) continue;
+          if (!acteurs[e.targetID]) continue;
+          if (idsConso.has(e.abilityGameID)) {
+            const ab = AB[e.abilityGameID]; if (!ab?.name) continue;
+            (pris[e.targetID] ||= new Set()).add(ab.name); const s = de(e.targetID); s.icones[ab.name] = ab.icon; s.ids[ab.name] = e.abilityGameID;
+            continue;
+          }
+          if (e.type !== "applybuff") continue;
           const ab = AB[e.abilityGameID], nom = (ab?.name || "").replace(/ \(Rank \d+\)$/, ""); if (!nom) continue;
           const s = de(e.targetID), x = (s.recus[nom] ||= { n: 0, de: {} });
           x.n++; const src = e.sourceID === e.targetID ? "soi" : acteurs[e.sourceID]?.nom || "?"; x.de[src] = (x.de[src] || 0) + 1;
@@ -451,6 +461,8 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           s.pull = [...new Set(au.map((x) => x.name))];
           for (const x of au) { s.icones[x.name] = x.icon; if (x.ability) s.ids[x.name] = x.ability; }
         }
+        // Actif pendant le combat (début ou en cours) : instantané du pull + buffs de consommables vus pendant le combat.
+        for (const [id, noms] of Object.entries(pris)) { const s = de(id); s.pull = [...new Set([...(s.pull || []), ...noms])]; }
         for (const s of Object.values(S)) delete s._dernier;
         soutien[f.id] = S;
       } catch {}
