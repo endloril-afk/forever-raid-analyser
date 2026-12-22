@@ -435,7 +435,7 @@ function notesJoueurs(liste){ // liste : [{p, guide}] pour chaque pull
     const maitrise=window.scoreSpe?window.scoreSpe(x):null;
     const gameplay=maitrise!=null&&base!=null?(1-PART_MAITRISE)*base+PART_MAITRISE*maitrise:base!=null?base:maitrise;
     return {...x,strat:moy(x.strat),nbPulls:x.strat.length,act,parse,base,maitrise,gameplay,equipNote:moy(x.equip)};
-  }).sort((a,b)=>(b.strat+(b.gameplay??b.strat))-(a.strat+(a.gameplay??a.strat)));
+  }).sort((a,b)=>{const f=x=>{const v=[x.strat,x.gameplay,x.equipNote].filter(n=>n!=null);return v.reduce((s,n)=>s+n,0)/(v.length||1);};return f(b)-f(a);});
 }
 // Barème de l'activité (temps passé à lancer des sorts) converti en note sur 100.
 const BAREME_ACT=r=>r==="Soins"?{zero:.3,cent:.85}:{zero:.5,cent:.95};
@@ -521,12 +521,13 @@ function ouvrirNote(td,quoi){
 function blocNotes(liste,titre){
   const L=notesJoueurs(liste); if(!L.length) return "";
   const cellule=(n,quoi)=>{if(n==null)return `<td class="nj vide"><span class="cercle">—</span></td>`;const q=qualiteNote(n);return `<td class="nj${quoi?" cliquable":""}"${quoi?` onclick="ouvrirNote(this,'${quoi}')" title="Voir le détail"`:""}><span class="cercle" style="--q:${q.c}" title="${q.nom}">${fr(n,0)}</span></td>`;};
-  const moyenne=x=>x.gameplay==null?x.strat:(x.strat+x.gameplay)/2;
+  // Note finale : moyenne des notes disponibles (strat, gameplay, équipement).
+  const moyenne=x=>{const v=[x.strat,x.gameplay,x.equipNote].filter(n=>n!=null);return v.length?v.reduce((s,n)=>s+n,0)/v.length:null;};
   return `<section class="notes-joueurs"><h3>${titre}</h3>
-    <p class="muted small">Strat : 100 par pull, moins ${POIDS_ERREUR.evitable} par mécanique évitable prise, ${POIDS_ERREUR.hors_tank} par frappe de tank prise hors tank, ${POIDS_ERREUR.anormal} par débuff gardé trop longtemps ou placement trop serré, ${POIDS_MORT} par mort comptée. Gameplay : classement Warcraft Logs de la spé sur les kills, et temps d'activité sur tous les pulls. Note : moyenne des deux. Couleurs : qualité d'objet, de Médiocre à Légendaire. Le détail des erreurs est dans l'onglet Mécaniques.</p>
+    <p class="muted small">Strat : 100 par pull, moins ${POIDS_ERREUR.evitable} par mécanique évitable prise, ${POIDS_ERREUR.hors_tank} par frappe de tank prise hors tank, ${POIDS_ERREUR.anormal} par débuff gardé trop longtemps ou placement trop serré, ${POIDS_MORT} par mort comptée. Gameplay : classement Warcraft Logs de la spé sur les kills, et temps d'activité sur tous les pulls. Équipement : enchantements, arme et niveau d'objet comparé au raid. Note : moyenne des trois. Couleurs : qualité d'objet, de Médiocre à Légendaire. Le détail des erreurs est dans l'onglet Mécaniques.</p>
     <table class="notes"><thead><tr><th>Joueur</th><th>Rôle</th><th>Strat</th><th>Gameplay</th><th>Équipement</th><th>Note</th></tr></thead>
     <tbody>${L.map(x=>`<tr><td class="qui">${nom(x)}</td><td class="muted">${x.role}</td>${cellule(x.strat,"s")}${cellule(x.gameplay,x.gameplay==null?null:"g")}${cellule(x.equipNote,x.equipNote==null?null:"e")}${cellule(moyenne(x))}</tr><tr class="note-det" hidden data-s="${encodeURIComponent(detailStrat(x))}" data-g="${encodeURIComponent(x.gameplay==null?"":detailGameplay(x))}" data-e="${encodeURIComponent(x.equipNote==null?"":detailEquip(x))}"><td colspan="6"></td></tr>`).join("")}</tbody></table>
-    <p class="muted small">Cliquez sur une note de strat, de gameplay ou d'équipement pour voir son détail. La note d'équipement est affichée à part et n'entre pas dans la note finale.</p></section>`;
+    <p class="muted small">Cliquez sur une note de strat, de gameplay ou d'équipement pour voir son détail. La note finale est la moyenne de la strat, du gameplay et de l'équipement (des notes disponibles).</p></section>`;
 }
 function vueBoss(r,s){
   const b=r.bosses[etat.b];
