@@ -137,6 +137,10 @@ export function resumerPull(t, fight, roles, coupureWipe) {
 }
 
 // Somme de plusieurs pulls (récap d'un boss ou d'un raid).
+function fusionRecus(a = {}, b = {}) {
+  for (const [k, x] of Object.entries(b || {})) { const y = (a[k] ||= { n: 0, de: {} }); y.n += x.n || 0; for (const [s, n] of Object.entries(x.de || {})) y.de[s] = (y.de[s] || 0) + n; }
+  return a;
+}
 // Soutien des soigneurs (mana récupéré par source, consommables), additionné sur plusieurs combats.
 function fusionSoutien(details) {
   const S = {};
@@ -146,6 +150,7 @@ function fusionSoutien(details) {
     Object.assign(y.icones, s.icones || {});
     Object.assign(y.ids, s.ids || {});
     Object.assign((y.soi ||= {}), s.soi || {});
+    y.recus = fusionRecus(y.recus, s.recus);
     for (const [k, v] of Object.entries(s.mana || {})) y.mana[k] = (y.mana[k] || 0) + v;
     for (const k of s.pull || []) y.pull[k] = (y.pull[k] || 0) + 1;
     for (const [k, v] of Object.entries(s.utilises || {})) y.utilises[k] = (y.utilises[k] || 0) + v;
@@ -401,15 +406,19 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
   try {
     const qa = await wcl.gql(`query { reportData { report(code: "${code}") { masterData { abilities { gameID name icon } } } } }`);
     const AB = Object.fromEntries((qa.reportData?.report?.masterData?.abilities || []).map((x) => [x.gameID, x]));
+    // Buffs de mana donnés par un joueur (Innervate, Power Infusion…) : ce sont des auras, pas des gains de mana dans les logs.
+    const BUFFS_MANA = /^(Innervate|Power Infusion|Mana Tide|Hymn of Hope)/;
+    const idsBuffsMana = Object.values(AB).filter((x) => BUFFS_MANA.test(x.name || "")).map((x) => x.gameID);
     // Jeu de chaque joueur (sorts, rangs, procs, entretien) : seulement à la demande (moteur automatique).
     if (jeu) for (const f of fights) { try { const r = await jeuDuCombat(wcl, code, f, AB, acteurs, tables[f.id]); if (r) jeuParFight[f.id] = r; } catch {} }
     for (const f of fights) {
       try {
         const r = (await wcl.gql(`query { reportData { report(code: "${code}") {
           m: events(fightIDs: [${f.id}], dataType: Resources, filterExpression: "resourceChangeType = 0", limit: 10000) { data }
-          ci: events(fightIDs: [${f.id}], dataType: CombatantInfo, limit: 100) { data } } } }`)).reportData?.report || {};
+          ci: events(fightIDs: [${f.id}], dataType: CombatantInfo, limit: 100) { data }
+          ${idsBuffsMana.length ? `bm: events(fightIDs: [${f.id}], dataType: Buffs, filterExpression: "ability.id in (${idsBuffsMana.join(",")})", limit: 500) { data }` : ""} } } }`)).reportData?.report || {};
         const S = {};
-        const de = (id) => (S[acteurs[id]?.nom] ||= { mana: {}, pull: [], utilises: {}, icones: {}, ids: {}, soi: {} });
+        const de = (id) => (S[acteurs[id]?.nom] ||= { mana: {}, pull: [], utilises: {}, icones: {}, ids: {}, soi: {}, recus: {} });
         for (const e of r.m?.data || []) {
           if (e.type !== "resourcechange" || !acteurs[e.targetID]) continue;
           const ab = AB[e.abilityGameID], nom = ab?.name || `Sort ${e.abilityGameID}`, gain = (e.resourceChange || 0) - (e.waste || 0);
@@ -420,15 +429,29 @@ export async function construireRaids(wcl, code, { coupureWipe = 4, top = null, 
           if (e.abilityGameID) s.ids[nom] = e.abilityGameID;
           // Mana venu de la propre classe du joueur (talent, sort sur soi) : noté à part, le site montre surtout ce qui vient des autres et des objets.
           if (e.sourceID === e.targetID && !/^inv_/.test(ab?.icon || "") && !/^(Innervate|Power Infusion|Mana Tide)/.test(nom)) s.soi[nom] = 1;
-          if (/^inv_/.test(ab?.icon || "") && e.sourceID === e.targetID) s.utilises[nom] = (s.utilises[nom] || 0) + 1;
+          // Une utilisation = un objet activé : les gains en plusieurs fois (bijou qui rend du mana pendant 10 s) ne comptent qu'une fois.
+          if (/^inv_/.test(ab?.icon || "") && e.sourceID === e.targetID) {
+            const t0 = (s._dernier ||= {})[nom];
+            if (t0 == null || e.timestamp - t0 > 30000) s.utilises[nom] = (s.utilises[nom] || 0) + 1;
+            s._dernier[nom] = e.timestamp;
+          }
+        }
+        for (const e of r.bm?.data || []) {
+          if (e.type !== "applybuff" || !acteurs[e.targetID]) continue;
+          const ab = AB[e.abilityGameID], nom = (ab?.name || "").replace(/ \(Rank \d+\)$/, ""); if (!nom) continue;
+          const s = de(e.targetID), x = (s.recus[nom] ||= { n: 0, de: {} });
+          x.n++; const src = e.sourceID === e.targetID ? "soi" : acteurs[e.sourceID]?.nom || "?"; x.de[src] = (x.de[src] || 0) + 1;
+          if (ab?.icon) s.icones[nom] = ab.icon; s.ids[nom] = e.abilityGameID;
         }
         for (const e of r.ci?.data || []) {
           if (!acteurs[e.sourceID]) continue;
           const s = de(e.sourceID);
-          const au = (e.auras || []).filter((x) => /^inv_/.test(x.icon || "") && !/xp boost/i.test(x.name || ""));
+          // Consommables actifs au pull : flacons, élixirs, nourriture, pierres et huiles (pas les talents à icône d'objet).
+          const au = (e.auras || []).filter((x) => /^inv_(potion|misc_food|drink|misc_fish|scroll|stone|misc_rune|misc_coin_.*|alchemy)/.test(x.icon || "") && !/xp boost/i.test(x.name || ""));
           s.pull = [...new Set(au.map((x) => x.name))];
           for (const x of au) { s.icones[x.name] = x.icon; if (x.ability) s.ids[x.name] = x.ability; }
         }
+        for (const s of Object.values(S)) delete s._dernier;
         soutien[f.id] = S;
       } catch {}
     }
