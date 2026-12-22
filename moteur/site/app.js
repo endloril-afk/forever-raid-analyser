@@ -75,7 +75,7 @@ function panneauSoigneurs(R,J){
   // Cachées : les talents et sorts propres à la classe du joueur (Litany of Light, Illumination, Evocation…).
   const EXT_MANA=/^(Restore Mana|Dark Rune|Demonic Rune|.*Mana Potion|.*Blessing of Wisdom|Judgement of Wisdom|Mana Spring|Mana Tide|Innervate|Hymn of Hope|Vampiric Touch|Replenishment)/;
   const SOI_CONNUS=/^(Litany of Light|Illumination|Sanctified Judgement|Seal of Wisdom|Water Shield|Sudden Insight|Second Wind|Spiritual Guidance|Spirit Tap|Evocation|Life Tap|Dark Pact|Soul Leech|Rapture|Clearcasting|Improved Leader of the Pack|Mana Feed)/;
-  const ext=n=>Object.entries(S[n].mana).filter(([k])=>EXT_MANA.test(k)||/^inv_/.test(S[n].icones?.[k]||"")||(!SOI_CONNUS.test(k)&&!(S[n].soi||{})[k]));
+  const ext=n=>Object.entries(S[n].mana).filter(([k])=>!SOI_CONNUS.test(k)&&(EXT_MANA.test(k)||/^inv_/.test(S[n].icones?.[k]||"")||!(S[n].soi||{})[k]));
   const tot=n=>ext(n).reduce((s,[,v])=>s+v,0);
   const L=[...Hs].sort((a,b)=>tot(b.nom)-tot(a.nom)),mx=Math.max(1,...L.map(j=>tot(j.nom)));
   h+=`<h3 style="margin-top:18px">Regen mana</h3><div class="muted small">Mana reçu pendant les combats, par soigneur : ce que donnent les autres joueurs (bénédictions, totems, Innervate, Power Infusion…) et les objets (potions, runes, bijoux). Les talents propres à la classe et la régénération passive (esprit, mp5) ne sont pas comptés.</div>
