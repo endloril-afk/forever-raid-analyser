@@ -119,7 +119,7 @@ export function analyserJoueur({ casts, buffs, recus = [], dots = [], montants, 
   const ouvertsR = {};
   for (const e of recus.sort((a, b) => a.timestamp - b.timestamp)) {
     const nom = base(AB[e.abilityGameID]?.name);
-    if (!nom || e.sourceID === id) continue;
+    if (!nom || e.sourceID === id || !EXTERNES.includes(nom)) continue;
     const x = (externes[nom] ||= { n: 0, s: 0 });
     if (e.type === "applybuff") { x.n++; ouvertsR[nom] = e.timestamp; }
     else if (e.type === "removebuff") { x.s += (e.timestamp - (ouvertsR[nom] ?? debut)) / 1000; delete ouvertsR[nom]; }
