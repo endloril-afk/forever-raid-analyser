@@ -68,17 +68,41 @@ function analyseStuff(items){
   return {il,manque,conseil,huile,faibles,par};
 }
 const stuffDe=(nomJ)=>{let o=null;for(const r of (SOIREES[etat.s]?.raids||[])) if(r.stuff&&r.stuff[nomJ]) o=r.stuff[nomJ];return o;};
-function blocStuff(r){
-  const raids=r.stuff?[r]:(SOIREES[etat.s]?.raids||[]).filter(x=>x.stuff);
-  const S={};raids.forEach(x=>Object.assign(S,x.stuff));
-  const L=Object.entries(S).map(([n,items])=>({n,a:analyseStuff(items),j:(r.recap?.joueurs||[]).find(j=>j.nom===n)})).filter(x=>x.a&&x.j);
-  if(!L.length) return "";
-  L.sort((a,b)=>b.a.manque.length-a.a.manque.length||b.a.conseil.length-a.a.conseil.length||a.a.il-b.a.il);
-  const cel=(l)=>l.length?l.map(it=>`<span class="stuff-it">${icoObjet(it,18)}<small>${EMPL[it[0]]}</small></span>`).join(""):`<span class="muted small">—</span>`;
-  const nbM=L.reduce((s,x)=>s+x.a.manque.length,0);
-  return `<section class="carte"><h3>Équipement</h3><div class="muted small">Équipement porté au dernier combat de la soirée. Enchantements manquants : cou, torse, jambes, pieds, poignets, mains, dos, arme (et bouclier ou arme en main gauche). Tête et épaules : enchantements de réputation, conseillés. ${nbM?`<b>${nbM}</b> enchantement${nbM>1?"s":""} manquant${nbM>1?"s":""} sur le raid.`:"Aucun enchantement obligatoire manquant."}</div>
-    <table class="stuff-t"><thead><tr><th>Joueur</th><th class="n">Niveau moyen</th><th>Enchantements manquants</th><th>Tête / épaules</th><th>Arme</th><th>Pièces en retard</th></tr></thead><tbody>
-    ${L.map(({n,a,j})=>`<tr><td class="qui">${nom(j)}</td><td class="n">${fr(a.il,0)}</td><td>${a.manque.length?`<span class="ecart ko">${a.manque.length}</span> `:""}${cel(a.manque)}</td><td>${cel(a.conseil)}</td><td>${a.huile?`<span class="muted small">sans huile ni pierre</span>`:`<span class="muted small">ok</span>`}</td><td>${a.faibles.length?a.faibles.map(it=>`<span class="stuff-it">${icoObjet(it,18)}<small>${it[3]}</small></span>`).join(""):`<span class="muted small">—</span>`}</td></tr>`).join("")}</tbody></table></section>`;
+// Vue Équipement : état au dernier combat + évolution combat par combat.
+// cols : [{lib, titre, d: {nom: {il, m:[[empl,id,q,ico]], c:[...], h}}}] dans l'ordre ; joueurs : objets joueur (nom, classe, rôle).
+const itCourt=it=>[it[0],it[1],it[2],0,0,0,it[3]];
+function vueStuff(cols,joueurs,quoi){
+  cols=cols.filter(c=>c.d&&Object.keys(c.d).length);
+  if(!cols.length) return vide("Équipement non disponible pour ces combats : rapport analysé avec une ancienne version, il sera complété au prochain passage.");
+  const J=Object.fromEntries(joueurs.map(j=>[j.nom,j]));
+  const dernier={};cols.forEach(c=>Object.entries(c.d).forEach(([n,s])=>{dernier[n]=s;}));
+  const L=Object.entries(dernier).filter(([n])=>J[n]).map(([n,s])=>({n,s,j:J[n]}));
+  const aCorriger=L.filter(x=>x.s.m.length).sort((a,b)=>b.s.m.length-a.s.m.length||a.s.il-b.s.il);
+  const conseilSeul=L.filter(x=>!x.s.m.length&&x.s.c.length);
+  const ok=L.filter(x=>!x.s.m.length&&!x.s.c.length);
+  const huile=L.filter(x=>x.s.h);
+  const nbM=L.reduce((s,x)=>s+x.s.m.length,0),ilR=L.reduce((s,x)=>s+x.s.il,0)/(L.length||1);
+  const puce=(it,cls)=>`<span class="st-puce ${cls}">${icoObjet(itCourt(it),20)}<span>${EMPL[it[0]]}</span></span>`;
+  const carte=x=>`<div class="st-carte"><div class="st-tete"><span class="qui">${nom(x.j)}</span><span class="muted small">niveau ${fr(x.s.il,0)}</span>${x.s.m.length?`<span class="ecart ko">${x.s.m.length} à enchanter</span>`:""}</div>
+    <div class="st-puces">${x.s.m.map(it=>puce(it,"ko")).join("")}${x.s.c.map(it=>puce(it,"moyen")).join("")}</div></div>`;
+  // Combat par combat : nombre d'enchantements manquants, pour voir qui a corrigé en cours de soirée.
+  const lignesEvo=L.filter(x=>cols.some(c=>c.d[x.n]&&c.d[x.n].m.length)).sort((a,b)=>b.s.m.length-a.s.m.length);
+  const evo=cols.length>1&&lignesEvo.length?`<section class="carte"><h3>Combat par combat</h3><div class="muted small">Nombre d'enchantements obligatoires manquants à chaque combat (survole une case pour le détail). Une case verte : tout était enchanté.</div>
+    <div class="st-evo-wrap"><table class="st-evo"><thead><tr><th>Joueur</th>${cols.map(c=>`<th title="${c.titre||c.lib}">${c.lib}</th>`).join("")}</tr></thead><tbody>
+    ${lignesEvo.map(x=>`<tr><td class="qui">${nom(x.j)}</td>${cols.map(c=>{const s=c.d[x.n];if(!s) return `<td class="vide">·</td>`;const n=s.m.length;
+      return `<td><span class="st-n ${n?"ko":"ok"}" title="${n?s.m.map(it=>EMPL[it[0]]).join(", "):"tout est enchanté"}">${n||"✓"}</span></td>`;}).join("")}</tr>`).join("")}</tbody></table></div></section>`:"";
+  return `<div class="kpis">
+    <div class="kpi"><span>Enchantements manquants</span><b class="${nbM?"rouge":""}">${nbM}</b><small>${aCorriger.length} joueur${aCorriger.length>1?"s":""} concerné${aCorriger.length>1?"s":""}</small></div>
+    <div class="kpi"><span>Tout enchanté</span><b>${ok.length+conseilSeul.length}</b><small>sur ${L.length} joueurs</small></div>
+    <div class="kpi"><span>Niveau d'objet moyen</span><b>${fr(ilR,1)}</b><small>${quoi}</small></div>
+    <div class="kpi"><span>Arme sans huile ni pierre</span><b>${huile.length}</b><small>${huile.length?huile.slice(0,3).map(x=>x.n.split(" ")[0]).join(", ")+(huile.length>3?"…":""):"tout le monde en a"}</small></div>
+  </div>
+  ${aCorriger.length?`<section class="carte"><h3>À enchanter</h3><div class="muted small">Pièces sans enchantement ${quoi}. En rouge : cou, torse, jambes, pieds, poignets, mains, dos, arme, main gauche (bouclier ou arme). En jaune : tête et épaules, enchantements de réputation conseillés.</div>
+    <div class="st-grille">${aCorriger.map(carte).join("")}</div></section>`:""}
+  ${evo}
+  ${conseilSeul.length||ok.length?`<section class="carte"><h3>Enchantements obligatoires complets</h3>
+    ${conseilSeul.length?`<div class="st-grille">${conseilSeul.map(carte).join("")}</div>`:""}
+    ${ok.length?`<p class="small" style="margin-top:8px">Tout est enchanté, tête et épaules comprises : ${ok.map(x=>`<span class="chip">${nom(x.j)}</span>`).join(" ")}</p>`:""}</section>`:""}`;
 }
 function stuffJoueur(nomJ){
   const a=analyseStuff(stuffDe(nomJ)); if(!a) return "";
@@ -261,7 +285,7 @@ function selecteur(r){
 }
 const barreOnglets=(cle,liste,S)=>{const O=liste.filter(([k])=>S[k]);if(!S[etat[cle]]) etat[cle]=O[0][0];
   return `<nav class="onglets-boss" role="tablist">${O.map(([k,l])=>`<button role="tab" class="${etat[cle]===k?"on":""}" onclick="etat.${cle}='${k}';rendre()">${l}${S.n&&S.n[k]!=null?`<span class="nb">${S.n[k]}</span>`:""}</button>`).join("")}</nav>${S[etat[cle]]}`;};
-const ONGLETS_RAID=[["synthese","Synthèse"],["joueurs","Joueurs"],["morts","Morts"]];
+const ONGLETS_RAID=[["synthese","Synthèse"],["joueurs","Joueurs"],["stuff","Équipement"],["morts","Morts"]];
 function vueRecap(r,s){
   const R=r.recap, T=R.tempsCombat, pulls=r.bosses.reduce((a,b)=>a+b.pulls.length,0), kills=r.bosses.filter(b=>b.tue).length;
   const J=R.joueurs, tanks=J.filter(j=>j.role==="Tank"), heals=J.filter(j=>j.role==="Soins"), dps=J.filter(j=>j.role==="DPS");
@@ -278,6 +302,7 @@ function vueRecap(r,s){
   </section>
   ${barreOnglets("ro",ONGLETS_RAID,{
   n:{morts:R.morts},
+  stuff:vueStuff(r.bosses.flatMap(b=>b.pulls.map(p=>({lib:`${b.nom.split(/[ ,]/)[0]}${b.pulls.length>1?" "+p.num:""}`,titre:`${b.nom}, pull ${p.num}${p.kill?" (kill)":""}`,d:p.detail&&p.detail.stuff}))).filter(c=>c.d),J,"au dernier combat de la soirée"),
   synthese:`  <div class="kpis six">
     <div class="kpi"><span>Temps de combat (boss)</span><b>${hmin(T)}</b><small>${pulls} pulls, ${kills} boss tué${kills>1?"s":""}</small></div>
     <div class="kpi clic${etat.m==="degats"?" on":""}" onclick="etat.ro='joueurs';etat.m='degats';rendre()"><span>Dégâts infligés</span><b>${big(R.degats)}</b><div class="sous"><span><b>${big(R.degats/T)}</b> DPS raid</span></div></div>
@@ -293,8 +318,7 @@ function vueRecap(r,s){
   </section>
 
 
-  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom,enc:b.enc,diff:b.diffId}))),"Notes des joueurs sur la soirée")}
-  ${blocStuff(r)}`,
+  ${blocNotes(r.bosses.flatMap(b=>b.pulls.map(p=>({p,guide:guideBoss(b.nom),boss:b.nom,enc:b.enc,diff:b.diffId}))),"Notes des joueurs sur la soirée")}`,
   joueurs:`${vueMesure(r.recap,r.coupureWipe)}
   <section class="carte"><h3>Tableau complet</h3><div class="muted small">Tous les combats de boss de la soirée. Cliquer sur une colonne pour trier.</div>
     <div class="tw"><table><thead><tr>${cols.map(([k,l])=>`<th class="${k==="nom"||k==="role"?"":"n"}" onclick="etat.tri='${k}';rendre()">${l}${tri===k?" ▾":""}</th>`).join("")}</tr></thead>
@@ -515,7 +539,7 @@ function vueBoss(r,s){
     const O=ONGLETS_BOSS.filter(([k])=>S[k]);if(!S[etat.bo]) etat.bo="synthese";
     return `<nav class="onglets-boss" role="tablist">${O.map(([k,l])=>`<button role="tab" class="${etat.bo===k?"on":""}" onclick="etat.bo='${k}';rendre()">${l}${S.n&&S.n[k]!=null?`<span class="nb">${S.n[k]}</span>`:""}</button>`).join("")}</nav>${S[etat.bo]}`;})()}`;
 }
-const ONGLETS_BOSS=[["synthese","Synthèse"],["mecas","Mécaniques"],["top","Top 10"],["joueurs","Joueurs"],["morts","Morts"],["guide","Guide"]];
+const ONGLETS_BOSS=[["synthese","Synthèse"],["mecas","Mécaniques"],["top","Top 10"],["joueurs","Joueurs"],["stuff","Équipement"],["morts","Morts"],["guide","Guide"]];
 const ficheCarte=b=>guideBoss(b.nom)?`<section class="carte">${ficheGuide(guideBoss(b.nom))}</section>`:"";
 const vide=t=>`<div class="adefinir">${t}</div>`;
 
@@ -731,6 +755,7 @@ function vuePull(r,b,p,g){
   const kp=(m,c)=>`class="kpi clic${etat.m===m?" on":""}" onclick="etat.m='${m}';etat.bo='joueurs';rendre()"`;
   return {
   n:{morts:ML.length},
+  stuff:vueStuff([{lib:`Pull ${p.num}`,d:D.stuff}],D.joueurs||[],"sur ce pull"),
   synthese:`
   ${b.pulls.length===1?"":`<div class="pullhead"><span class="n">Pull ${p.num} sur ${b.pulls.length}</span>${p.tags.map(x=>`<span class="tag${x!=="Reset"?" or":""}">${x}</span>`).join("")}</div>`}
   <div class="kpis six">
@@ -758,6 +783,7 @@ function vueEnsemble(r,b,g,wipes,tot,kill,bestW){
   const nbMorts=b.pulls.reduce((s,p)=>s+(p.detail?p.detail.morts:p.morts||0),0);
   return {
   n:{morts:nbMorts},
+  stuff:vueStuff(b.pulls.map(p=>({lib:`Pull ${p.num}`,titre:`Pull ${p.num}${p.kill?" (kill)":""}`,d:p.detail&&p.detail.stuff})),r.recap.joueurs,"au dernier pull sur ce boss"),
   synthese:`
   <div class="kpis">
     <div class="kpi"><span>Pulls</span><b>${b.pulls.length}</b><small>${wipes.length} wipe(s)</small></div>
@@ -804,6 +830,9 @@ function rendre(){
     h.onmousemove=e=>{const bb=ch.getBoundingClientRect();tip.style.left=(e.clientX-bb.left)+"px";tip.style.top=(e.clientY-bb.top-10)+"px"};h.onmouseleave=()=>tip.style.opacity=0});}
 }
 majLangue();
+// Wowhead met entre crochets les sorts qu'il ne connaît pas dans la langue choisie (sorts de boss propres à Forever) : on retire les crochets.
+(()=>{let att=0;const net=()=>{att=0;document.querySelectorAll("a.ws").forEach(a=>{if(a.childElementCount)return;const m=a.textContent.match(/^\[(.+)\]$/);if(m)a.textContent=m[1];});};
+  try{new MutationObserver(()=>{if(!att)att=requestAnimationFrame(net);}).observe(document.body,{subtree:true,childList:true,characterData:true});}catch(e){}})();
 const _rendre=rendre;rendre=function(){_rendre();try{window.$WowheadPower&&$WowheadPower.refreshLinks()}catch(e){}};
 rendre();
 let _rz;addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(rendre,150)});
