@@ -378,7 +378,7 @@ function detailGameplay(x){
     :x.maitrise!=null&&x.base!=null?`<b>${fr(x.gameplay,0)}</b> = ${fr((1-PART_MAITRISE)*100,0)} % × (${baseTxt}) <b>${fr(x.base,0)}</b> + ${fr(PART_MAITRISE*100,0)} % × maîtrise de la spé <b>${fr(x.maitrise,0)}</b>`
     :`<b>${fr(x.gameplay,0)}</b> = ${baseTxt}${x.base!=null?"":" "}`;
   const tuile=(v,l,cls="")=>`<div class="nd-tuile ${cls}"><b>${v==null?"—":fr(v,0)}<small>/100</small></b><span>${l}</span></div>`;
-  const tuiles=`<div class="nd-tuiles">${tuile(x.parse,"Classement")}${tuile(actNote,"Activité")}${tuile(x.maitrise,"Maîtrise de la spé")}${tuile(x.gameplay,"Gameplay","final")}</div>`;
+  const tuiles=`<div class="nd-tuiles">${tuile(x.gameplay,"Gameplay","final")}</div>`;
   const kpi=(l,v,t)=>`<div class="nd-kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="t">${t||"&nbsp;"}</div></div>`;
   const kpis=`<div class="nd-kpis">
     ${kpi(`${unite} moyen`,big(debit),K&&K.montantTop?`top ${big(K.montantTop)} ${ecartTop(debit,K.montantTop)}`:"pas encore de référence du top")}
