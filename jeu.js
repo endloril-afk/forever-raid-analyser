@@ -414,9 +414,9 @@ window.FICHES_JEU = {
       const perdus = p.perdus / p.gagnes, R = ref?.procs?.[nom];
       const detail = Object.entries(p.depenses).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([s, k]) => `${s} ×${k}`).join(", ");
       const fait = `${p.gagnes} obtenu${p.gagnes > 1 ? "s" : ""}, ${dep} utilisé${dep > 1 ? "s" : ""}${detail ? ` (${detail})` : ""}, ${p.perdus} perdu${p.perdus > 1 ? "s" : ""}${R?.perdus != null ? ` (le top en perd ${pct(R.perdus)})` : ""}`;
-      if (perdus > Math.max(0.25, (R?.perdus ?? 0) + 0.15)) add({ cat: "Procs", ico: icoDe(nom), type: "ko", poids: 12, txt: `<b>${nom}</b> : ${fait}. Trop de procs perdus : ${pct(perdus)}.${regle ? " " + regle.conseil : ""}` });
-      else if (regle && dep >= 2 && surBons / dep < 0.6) add({ cat: "Procs", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${nom}</b> : ${fait}. Seulement ${pct(surBons / dep)} sur les bons sorts. ${regle.conseil}` });
-      else add({ cat: "Procs", ico: icoDe(nom), type: "ok", txt: `<b>${nom}</b> : ${fait}.` });
+      if (perdus > Math.max(0.25, (R?.perdus ?? 0) + 0.15)) add({ cat: "Procs", ico: icoDe(nom), type: "ko", poids: 12, txt: `<b>${lien(idDe(nom), nom)}</b> : ${fait}. Trop de procs perdus : ${pct(perdus)}.${regle ? " " + regle.conseil : ""}` });
+      else if (regle && dep >= 2 && surBons / dep < 0.6) add({ cat: "Procs", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${lien(idDe(nom), nom)}</b> : ${fait}. Seulement ${pct(surBons / dep)} sur les bons sorts. ${regle.conseil}` });
+      else add({ cat: "Procs", ico: icoDe(nom), type: "ok", txt: `<b>${lien(idDe(nom), nom)}</b> : ${fait}.` });
     }
     // Entretien (buffs sur soi) et DoTs (sur la cible).
     const tenue = [];
@@ -426,8 +426,8 @@ window.FICHES_JEU = {
         const u = mesure[nom] ?? 0, R = refMes?.[nom];
         tenue.push({ nom, u, R, cible, cat });
         const seuil = Math.min(cible, R != null ? R : cible) - 0.1;
-        if (u < seuil) add({ cat, ico: icoDe(nom), type: "ko", poids: 10, txt: `<b>${nom}</b> actif ${pct(u)} du combat${R != null ? `, le top ${pct(R)}` : ""} (objectif ${pct(cible)}).` });
-        else add({ cat, ico: icoDe(nom), type: "ok", txt: `<b>${nom}</b> actif ${pct(u)} du combat${R != null ? ` (top ${pct(R)})` : ""}.` });
+        if (u < seuil) add({ cat, ico: icoDe(nom), type: "ko", poids: 10, txt: `<b>${lien(idDe(nom), nom)}</b> actif ${pct(u)} du combat${R != null ? `, le top ${pct(R)}` : ""} (objectif ${pct(cible)}).` });
+        else add({ cat, ico: icoDe(nom), type: "ok", txt: `<b>${lien(idDe(nom), nom)}</b> actif ${pct(u)} du combat${R != null ? ` (top ${pct(R)})` : ""}.` });
       }
     };
     verif(F?.entretien, moi.entretien, ref?.entretien, "Entretien", true);
@@ -435,7 +435,7 @@ window.FICHES_JEU = {
     // Sorts à éviter.
     for (const [nom, pourquoi] of Object.entries(F?.eviter || {})) {
       const c = cpm(nom), R = ref?.sorts?.[nom];
-      if (c >= 0.5 && c > (R?.cpm || 0) * 2 + 0.3) add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${nom}</b> lancé ${n1(c)} fois par minute${R ? ` (top ${n1(R.cpm)})` : ""} : ${pourquoi}.` });
+      if (c >= 0.5 && c > (R?.cpm || 0) * 2 + 0.3) add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${lien(idDe(nom), nom)}</b> lancé ${n1(c)} fois par minute${R ? ` (top ${n1(R.cpm)})` : ""} : ${pourquoi}.` });
     }
     // Rotation et rangs, comparés au top.
     const rotation = [], cds = [], objets = [];
@@ -466,21 +466,21 @@ window.FICHES_JEU = {
           const txtN = `${ligne.n} utilisation${ligne.n > 1 ? "s" : ""} sur tes ${E_parPull.length} pulls, le top en aurait fait environ ${n1(attendu)} sur les mêmes durées`;
           if (attendu >= 1 && ligne.n < attendu * 0.6) {
             // Seuls les gros sorts de la fiche sont reprochés ; les autres (bijoux, sorts propres à certains talents) restent informatifs.
-            if (enFiche) add({ cat: "Temps de recharge", ico: icoDe(nom), type: "ko", poids: 10, txt: `<b>${nom}</b> : ${txtN}. ${ligne.n ? "À relancer dès qu'il est prêt." : "Jamais lancé."}` });
-            else add({ cat: "Temps de recharge", ico: icoDe(nom), type: "info", txt: `<b>${nom}</b> : ${txtN} (${R.utilisent || "la plupart"} des ${ref.n} meilleurs l'utilisent : talent, bijou ou objet à vérifier).` });
-          } else if (attendu >= 1 && enFiche) add({ cat: "Temps de recharge", ico: icoDe(nom), type: "ok", txt: `<b>${nom}</b> : ${txtN}.` });
+            if (enFiche) add({ cat: "Temps de recharge", ico: icoDe(nom), type: "ko", poids: 10, txt: `<b>${lien(idDe(nom), nom)}</b> : ${txtN}. ${ligne.n ? "À relancer dès qu'il est prêt." : "Jamais lancé."}` });
+            else add({ cat: "Temps de recharge", ico: icoDe(nom), type: "info", txt: `<b>${lien(idDe(nom), nom)}</b> : ${txtN} (${R.utilisent || "la plupart"} des ${ref.n} meilleurs l'utilisent : talent, bijou ou objet à vérifier).` });
+          } else if (attendu >= 1 && enFiche) add({ cat: "Temps de recharge", ico: icoDe(nom), type: "ok", txt: `<b>${lien(idDe(nom), nom)}</b> : ${txtN}.` });
           continue;
         }
         if (util.has(nom)) continue;
-        if (R.usage >= 0.66 && R.cpm >= 0.4 && c === 0) { add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${nom}</b> : jamais lancé, alors que ${R.utilisent || Math.round(R.usage * ref.n)} des ${ref.n} meilleurs l'utilisent (${n1(R.cpm)} par minute).` }); ligne.note = "jamais lancé"; }
-        else if (R.cpm >= 0.5 && c < R.cpm * 0.5) { if (pMoins < 15) add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${nom}</b> : ${n1(c)} par minute, le top ${n1(R.cpm)}.` }); pMoins += 5; ligne.note = "beaucoup moins"; }
+        if (R.usage >= 0.66 && R.cpm >= 0.4 && c === 0) { add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 8, txt: `<b>${lien(idDe(nom), nom)}</b> : jamais lancé, alors que ${R.utilisent || Math.round(R.usage * ref.n)} des ${ref.n} meilleurs l'utilisent (${n1(R.cpm)} par minute).` }); ligne.note = "jamais lancé"; }
+        else if (R.cpm >= 0.5 && c < R.cpm * 0.5) { if (pMoins < 15) add({ cat: "Rotation", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${lien(idDe(nom), nom)}</b> : ${n1(c)} par minute, le top ${n1(R.cpm)}.` }); pMoins += 5; ligne.note = "beaucoup moins"; }
         if (monRang && R.rang && +monRang !== +R.rang && (R.rangPart || 0) >= 0.6) {
-          if (pRang < 10) add({ cat: "Rangs", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${nom}</b> : tu lances surtout ${lien(monRang, "ce rang", false)}, ${pct(R.rangPart)} du top lance surtout ${lien(R.rang, "celui-ci", false)} (survolez pour comparer).${F?.rangs?.[nom] ? ` Guide : ${F.rangs[nom]}.` : ""}` });
+          if (pRang < 10) add({ cat: "Rangs", ico: icoDe(nom), type: "ko", poids: 5, txt: `<b>${lien(idDe(nom), nom)}</b> : tu lances surtout ${lien(monRang, "ce rang", false)}, ${pct(R.rangPart)} du top lance surtout ${lien(R.rang, "celui-ci", false)} (survolez pour comparer).${F?.rangs?.[nom] ? ` Guide : ${F.rangs[nom]}.` : ""}` });
           pRang += 5; ligne.rangDiff = true;
         }
         // Impact par lancer nettement plus faible sur un sort important : rang, talents, stuff ou surplus de soins.
         if (ligne.plc != null && ligne.plcR && Math.max(pa, R.part || 0) >= 0.1 && ligne.plc < ligne.plcR * 0.7)
-          add({ cat: "Impact des sorts", ico: icoDe(nom), type: "info", txt: `<b>${nom}</b> : ${big(ligne.plc)} ${x.role === "Soins" ? "de soins" : "de dégâts"} par lancer en moyenne, le top ${big(ligne.plcR)} (${Math.round((ligne.plc / ligne.plcR - 1) * 100)} %). ${x.role === "Soins" ? "À vérifier : rang lancé, soins perdus en surplus, cible déjà pleine." : "À vérifier : rang lancé, talents, moment où il est lancé (sous les bonus)."}` });
+          add({ cat: "Impact des sorts", ico: icoDe(nom), type: "info", txt: `<b>${lien(idDe(nom), nom)}</b> : ${big(ligne.plc)} ${x.role === "Soins" ? "de soins" : "de dégâts"} par lancer en moyenne, le top ${big(ligne.plcR)} (${Math.round((ligne.plc / ligne.plcR - 1) * 100)} %). ${x.role === "Soins" ? "À vérifier : rang lancé, soins perdus en surplus, cible déjà pleine." : "À vérifier : rang lancé, talents, moment où il est lancé (sous les bonus)."}` });
         rotation.push(ligne);
       }
       rotation.sort((a, b) => Math.max(b.pa, b.R.part || 0) - Math.max(a.pa, a.R.part || 0) || b.c - a.c);
@@ -493,7 +493,7 @@ window.FICHES_JEU = {
       for (const nom of new Set([...Object.keys(moi.externes), ...Object.keys(ref?.externes || {})])) {
         const n = moi.externes[nom]?.n || 0, R = ref?.externes?.[nom], att = R ? R.parMin * min : null;
         recus.push({ nom, n, s: moi.externes[nom]?.s || 0, att });
-        if (att != null && att >= 1 && n < att - 0.75) add({ cat: "Contexte", type: "info", txt: `<b>${nom}</b> reçu ${n} fois, le top environ ${n1(att)} fois sur la même durée : une partie de l'écart de ${x.role === "Soins" ? "soins" : "dégâts"} vient de là, pas de ton jeu.` });
+        if (att != null && att >= 1 && n < att - 0.75) add({ cat: "Contexte", type: "info", txt: `<b>${lien(idDe(nom), nom)}</b> reçu ${n} fois, le top environ ${n1(att)} fois sur la même durée : une partie de l'écart de ${x.role === "Soins" ? "soins" : "dégâts"} vient de là, pas de ton jeu.` });
       }
     }
     // Note de maîtrise : 100 moins les points des écarts relevés.
